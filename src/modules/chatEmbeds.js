@@ -8,15 +8,19 @@
 //   clicar para ver (nada e carregado antes do clique) ou nunca.
 // - Clicar numa imagem abre ela grande por cima da pagina (lightbox).
 // - Moderadores tem o botao "ocultar": manda ".ocultar <id>" no chat e a imagem
-//   daquela mensagem some para todos que tem o script. So vale se quem mandou
-//   for moderador (rank >= 2) na lista de usuarios no momento em que a linha aparece.
+//   daquela mensagem some para todos que tem o script. ".mostrar <id>" desfaz.
+//   SEGURANCA: cada pessoa confere, no proprio navegador, se quem mandou a linha e
+//   moderador (rank >= 2) na lista de usuarios (dados do servidor). Esconder botoes
+//   para quem nao e moderador e so comodidade: quem digitar o comando sem ser
+//   moderador so manda um texto comum, que ninguem obedece.
+// - Guarda as imagens recentes e as acoes de moderacao para o painel de moderacao (modPanel.js).
 import { getMessageSpan, watchChatLines, injectStyle, emitChat, userRank } from "./chatCore.js";
 import { proxiedImageUrl } from "./imageProxy.js";
 
 const DISPLAY_SIZE = { w: 800, h: 400 };   // o CSS mostra no maximo 400x200 (800x400 para telas retina)
 const FULL_SIZE = { w: 2000, h: 2000 };    // tamanho no lightbox / nova aba
-const MOD_RANK = 2;
-const HIDE_LINE = /^\s*\.ocultar\s+(\d{6})\s*$/i;
+export const MOD_RANK = 2;
+const MOD_LINE = /^\s*\.(ocultar|mostrar)\s+(\d{6})\s*$/i;
 const MODE_KEY = "tch-image-mode";
 export const IMAGE_MODES = { mostrar: "show", clicar: "click", nunca: "never" };
 
@@ -214,44 +218,105 @@ function createEmbed(url, { blurred, msgId }) {
     return make(blurred);
 }
 
-// ---------- moderacao ----------
+// ---------- registro (para o painel de moderacao) ----------
 
 const hiddenIds = new Set();
+const embedSources = new Map();   // msgId -> [{ url, blurred }] na ordem em que aparecem na mensagem
+const recentEmbeds = [];          // [{ msgId, user, time, url, blurred }], mais novas no fim
+const modLog = [];                // [{ action: "ocultar" | "mostrar", by, msgId, time }]
+const RECENT_MAX = 30;
+const LOG_MAX = 50;
+const listeners = [];
+
+function changed() { listeners.forEach(fn => { try { fn(); } catch (e) { console.error("[ChatEmbeds]", e); } }); }
+
+/** Para o painel: imagens recentes (mais novas primeiro), com o estado atual. */
+export function getRecentEmbeds() {
+    return recentEmbeds.slice().reverse().map(e => Object.assign({ hidden: hiddenIds.has(e.msgId) }, e));
+}
+/** Para o painel: acoes de moderacao vistas nesta sessao (mais novas primeiro). */
+export function getModLog() { return modLog.slice().reverse(); }
+export function onEmbedsChange(fn) { listeners.push(fn); }
+export function isHidden(msgId) { return hiddenIds.has(msgId); }
+
+function rememberEmbed(node, msgId, url, blurred) {
+    if (!msgId) return;
+    const list = embedSources.get(msgId) || [];
+    list.push({ url, blurred });
+    embedSources.set(msgId, list);
+    recentEmbeds.push({ msgId, user: node.dataset.msgUser || "", time: Number(node.dataset.utcSecond) || null, url, blurred });
+    if (recentEmbeds.length > RECENT_MAX) recentEmbeds.shift();
+    changed();
+}
+
+// ---------- moderacao ----------
+
+function hiddenNote(msgId) {
+    const note = document.createElement("span");
+    note.className = "tch-embed-hidden";
+    note.textContent = "[imagem ocultada por um moderador]";
+    note.dataset.embedOf = msgId;
+    return note;
+}
 
 function hideEmbedsOf(msgId) {
     hiddenIds.add(msgId);
     document.querySelectorAll(`#messagebuffer [data-msg-id="${msgId}"] .chat-embed-container,
         #messagebuffer [data-msg-id="${msgId}"] button.tch-embed-placeholder`).forEach(el => {
-        const note = document.createElement("span");
-        note.className = "tch-embed-hidden";
-        note.textContent = "[imagem ocultada por um moderador]";
-        el.replaceWith(note);
+        el.replaceWith(hiddenNote(msgId));
+    });
+}
+
+function showEmbedsOf(msgId) {
+    if (!hiddenIds.delete(msgId)) return;
+    const sources = embedSources.get(msgId) || [];
+    document.querySelectorAll(`#messagebuffer [data-msg-id="${msgId}"] .tch-embed-hidden`).forEach((note, i) => {
+        const src = sources[i];
+        const embed = src && createEmbed(src.url, { blurred: src.blurred, msgId });
+        if (embed) note.replaceWith(embed);
     });
 }
 
 /**
- * Linha ".ocultar 123456" de um moderador: esconde as imagens daquela mensagem.
+ * Linha ".ocultar 123456" ou ".mostrar 123456" de um moderador.
  * Ao entrar na sala, o historico do chat pode chegar antes da lista de usuarios;
  * se quem mandou ainda nao aparece na lista, tenta de novo por alguns segundos.
  */
 const HIDE_RETRIES = 8;
 const HIDE_RETRY_MS = 1000;
 
-function handleHideLine(node, attempt = 0) {
+function handleModLine(node, attempt = 0) {
     if (node.dataset.hideDone) return true;
     const span = getMessageSpan(node);
     if (!span) return false;
-    const m = span.textContent.match(HIDE_LINE);
+    const m = span.textContent.match(MOD_LINE);
     if (!m) return false;
-    const rank = userRank(node.dataset.msgUser || "");
+    const by = node.dataset.msgUser || "";
+    const rank = userRank(by);
     if (rank === null && attempt < HIDE_RETRIES) {
-        setTimeout(() => { if (node.isConnected) handleHideLine(node, attempt + 1); }, HIDE_RETRY_MS);
+        setTimeout(() => { if (node.isConnected) handleModLine(node, attempt + 1); }, HIDE_RETRY_MS);
         return false;
     }
     if (rank === null || rank < MOD_RANK) return false; // nao e moderador (ou saiu da sala): fica como texto normal
     node.dataset.hideDone = "true";
-    hideEmbedsOf(m[1]);
-    span.replaceChildren(Object.assign(document.createElement("span"), { className: "tch-mod-note", textContent: "(moderador) ocultou uma imagem." }));
+    const action = m[1].toLowerCase();
+    if (action === "ocultar") hideEmbedsOf(m[2]);
+    else showEmbedsOf(m[2]);
+    modLog.push({ action, by, msgId: m[2], time: Number(node.dataset.utcSecond) || null });
+    if (modLog.length > LOG_MAX) modLog.shift();
+    span.replaceChildren(Object.assign(document.createElement("span"), {
+        className: "tch-mod-note",
+        textContent: action === "ocultar" ? "(moderador) ocultou uma imagem." : "(moderador) mostrou de novo uma imagem."
+    }));
+    changed();
+    return true;
+}
+
+/** Usado pelo painel: manda o comando (os outros conferem se voce e moderador). */
+export function sendModAction(action, msgId) {
+    if (!/^\d{6}$/.test(String(msgId)) || !["ocultar", "mostrar"].includes(action)) return false;
+    if (!window.CLIENT || !(window.CLIENT.rank >= MOD_RANK)) return false;
+    emitChat(`.${action} ${msgId}`);
     return true;
 }
 
@@ -262,7 +327,7 @@ function handleHideLine(node, attempt = 0) {
  */
 function embedImages(node) {
     if (node.dataset.embedProcessed) return;
-    if (handleHideLine(node)) { node.dataset.embedProcessed = "true"; return; }
+    if (handleModLine(node)) { node.dataset.embedProcessed = "true"; return; }
     // Respeita a opcao do usuario "remover imagens do chat"
     if (window.USEROPTS && window.USEROPTS.strip_image) return;
 
@@ -277,13 +342,15 @@ function embedImages(node) {
         const match = prev.nodeValue.match(/(^|\s)\.embed(!?)\s*$/i);
         if (!match) continue;
 
+        const blurred = match[2] === "!";
         let embed;
         if (msgId && hiddenIds.has(msgId)) {
-            embed = Object.assign(document.createElement("span"), { className: "tch-embed-hidden", textContent: "[imagem ocultada por um moderador]" });
+            embed = proxiedImageUrl(anchor.href, DISPLAY_SIZE) ? hiddenNote(msgId) : null;
         } else {
-            embed = createEmbed(anchor.href, { blurred: match[2] === "!", msgId });
+            embed = createEmbed(anchor.href, { blurred, msgId });
         }
         if (!embed) continue;
+        rememberEmbed(node, msgId, anchor.href, blurred);
 
         prev.nodeValue = prev.nodeValue.substring(0, prev.nodeValue.length - match[0].length + match[1].length);
         anchor.replaceWith(embed);

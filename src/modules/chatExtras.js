@@ -5,9 +5,11 @@
 //   "(5) canal", ou "(@5) canal" se alguem te mencionou ou respondeu.
 // - Linha "novas mensagens" onde comecam as mensagens que chegaram enquanto
 //   voce estava fora. (O botao de descer ao fim do chat ja existe no CyTube.)
+// - Video novo enquanto voce esta fora (outra aba ou AFK): "▶" no titulo da aba e
+//   uma linha destacada no chat com o nome do video, para dar uma olhada ao voltar.
 // - Clicar no nome de alguem no chat escreve "@nome " na caixa de texto.
 // - ||texto|| vira spoiler: fica escondido ate clicar.
-import { getMessageSpan, isServerWhisper, watchChatLines, myName, injectStyle, insertIntoChatline, USERNAME } from "./chatCore.js";
+import { getMessageSpan, isServerWhisper, watchChatLines, myName, injectStyle, insertIntoChatline, keepChatAtBottom, USERNAME } from "./chatCore.js";
 import { getSetting, onSettingsChange } from "./settingsStore.js";
 
 const styles = `
@@ -25,11 +27,17 @@ const styles = `
 }
 .tch-unread-divider::before, .tch-unread-divider::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: 0.6; }
 #messagebuffer .username { cursor: pointer; }
+.tch-media-note {
+    margin: 4px 0; padding: 3px 8px; border-left: 3px solid var(--tch-control, var(--tch-accent, palevioletred));
+    background: color-mix(in srgb, var(--tch-control, palevioletred) 14%, transparent);
+    color: var(--tch-text, inherit); font-size: 0.9em; border-radius: 0 3px 3px 0;
+}
+.tch-media-note b { color: var(--tch-accent, inherit); }
 `;
 
 // ---------- nao lidas ----------
 
-const unread = { count: 0, mention: false, dividerPlaced: false };
+const unread = { count: 0, mention: false, dividerPlaced: false, media: false };
 let watching = false; // false enquanto processa o historico que ja estava na tela
 
 function isFocused() {
@@ -37,13 +45,30 @@ function isFocused() {
     return document.hasFocus();
 }
 
+/** Voce marcado como AFK na lista de usuarios (/afk ou inatividade). */
+function amAfk() {
+    try {
+        const me = myName();
+        const item = me && typeof window.findUserlistItem === "function" ? window.findUserlistItem(me) : null;
+        if (!item) return false;
+        if (item.data && item.data("afk") === true) return true;
+        return !!(item.hasClass && item.hasClass("userlist_afk"));
+    } catch (e) {
+        return false;
+    }
+}
+
+const TITLE_PREFIX = /^\((?:@?\d+)?\s?▶?\)\s*/;
+
 function baseTitle() {
-    return String(window.PAGETITLE || document.title || "").replace(/^\(@?\d+\)\s*/, "");
+    return String(window.PAGETITLE || document.title || "").replace(TITLE_PREFIX, "");
 }
 
 function showCount() {
     const base = baseTitle();
-    const title = unread.count > 0 ? `(${unread.mention ? "@" : ""}${unread.count}) ${base}` : base;
+    const count = unread.count > 0 ? `${unread.mention ? "@" : ""}${unread.count}` : "";
+    const mark = count && unread.media ? `${count} ▶` : (count || (unread.media ? "▶" : ""));
+    const title = mark ? `(${mark}) ${base}` : base;
     window.PAGETITLE = title;
     // O CyTube pisca "*Chat*" no titulo; nao interrompe a piscada
     if (document.title !== "*Chat*") document.title = title;
@@ -53,7 +78,39 @@ function clearUnread() {
     unread.count = 0;
     unread.mention = false;
     unread.dividerPlaced = false;
+    unread.media = false;
     showCount();
+}
+
+// ---------- video novo enquanto voce esta fora ----------
+
+const MEDIA_GRACE_MS = 5000; // o video que ja estava tocando quando voce entrou nao conta
+let initAt = 0;
+let lastMediaKey = null;
+
+function onChangeMedia(data) {
+    if (!data || typeof data !== "object") return;
+    const key = `${data.type || ""}:${data.id || ""}`;
+    const first = lastMediaKey === null;
+    const same = key === lastMediaKey;
+    lastMediaKey = key;
+    if (first && Date.now() - initAt < MEDIA_GRACE_MS) return;
+    if (same || !getSetting("mediaAlert")) return;
+    if (isFocused() && !amAfk()) return;
+
+    const buffer = document.getElementById("messagebuffer");
+    if (buffer) {
+        const note = document.createElement("div");
+        note.className = "tch-media-note tch-ui";
+        const title = String(data.title || "(sem titulo)").slice(0, 200);
+        note.append("▶ Novo video: ", Object.assign(document.createElement("b"), { textContent: title })); // texto puro
+        buffer.appendChild(note);
+        keepChatAtBottom();
+    }
+    if (!isFocused()) {
+        unread.media = true;
+        showCount();
+    }
 }
 
 function placeDivider(node) {
@@ -148,7 +205,11 @@ function init() {
 
     // Mesmo criterio do CyTube (window focus): depois do handler dele, que restaura o titulo
     window.addEventListener("focus", () => setTimeout(clearUnread, 0));
-    onSettingsChange(s => { if (!s.notify && unread.count) clearUnread(); });
+    onSettingsChange(s => { if ((!s.notify && unread.count) || (!s.mediaAlert && unread.media)) clearUnread(); });
+
+    initAt = Date.now();
+    const socket = window.socket;
+    if (socket && typeof socket.on === "function") socket.on("changeMedia", d => { try { onChangeMedia(d); } catch (e) { console.error("[ChatExtras]", e); } });
 
     const buffer = document.getElementById("messagebuffer");
     if (buffer) {
@@ -159,3 +220,4 @@ function init() {
 
 export default { init };
 export const _unreadForTests = unread;
+export function _mediaForTests(d) { initAt = 0; onChangeMedia(d); }

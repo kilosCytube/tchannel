@@ -48,6 +48,8 @@ export const DEFAULTS = Object.freeze({
     avatars: false,
     timestamps: true,
     notify: true,       // contador no titulo da aba e aviso de resposta
+    mediaAlert: true,   // video novo enquanto voce esta fora: "▶" na aba e linha no chat
+    compact: false,     // chat mais compacto
     chatRight: false,
     chatWidth: null,
     chatHeight: null,
@@ -62,7 +64,7 @@ function clean(raw) {
     if (!raw || typeof raw !== "object") return s;
     if (Object.prototype.hasOwnProperty.call(THEMES, raw.theme)) s.theme = raw.theme;
     if (Object.prototype.hasOwnProperty.call(FONTS, raw.font)) s.font = raw.font;
-    for (const k of ["avatars", "timestamps", "notify", "chatRight"]) {
+    for (const k of ["avatars", "timestamps", "notify", "mediaAlert", "compact", "chatRight"]) {
         if (typeof raw[k] === "boolean") s[k] = raw[k];
     }
     for (const [k, lim] of Object.entries(LIMITS)) {

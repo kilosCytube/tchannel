@@ -9,8 +9,9 @@
 // Tudo fica no localStorage do navegador (settingsStore.js).
 import { THEMES, FONTS, LIMITS, getSettings, updateSettings, resetSettings, onSettingsChange } from "./settingsStore.js";
 import { getImageMode, setImageMode } from "./chatEmbeds.js";
+import { getCustomCss, setCustomCss, applyCustomCss, CHIKA_TEMPLATE, MAX_CSS } from "./customCss.js";
 import { safeProfileImage } from "./profileImages.js";
-import { watchChatLines, injectStyle, isServerWhisper, keepChatAtBottom } from "./chatCore.js";
+import { watchChatLines, injectStyle, isServerWhisper, keepChatAtBottom, placeNear } from "./chatCore.js";
 
 const styles = `
 #tch-settings-btn { margin-left: 4px; }
@@ -71,6 +72,35 @@ const styles = `
 #tch-settings .tch-set-auto:disabled { opacity: 0.4; cursor: default; }
 #tch-settings .tch-set-note { font-size: 11px; color: var(--tch-text-2, #999); margin: 2px 0 0; }
 #tch-settings .tch-set-foot { margin-top: 10px; text-align: right; }
+#tch-settings .tch-css-area {
+    display: block; width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; padding: 4px 6px; border-radius: 3px;
+    font: 11px/1.35 "Lucida Console", Monaco, Consolas, monospace; tab-size: 4;
+    background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d);
+}
+#tch-settings .tch-css-area:focus { outline: none; border-color: var(--tch-control, var(--tch-accent, #999)); }
+#tch-settings .tch-css-actions { display: flex; gap: 4px; margin-top: 4px; }
+#tch-settings .tch-css-status:empty { display: none; }
+#tch-settings .tch-set-row-top { align-items: flex-start; }
+#tch-settings .tch-set-row-top > span:first-child { padding-top: 4px; }
+#tch-settings .tch-theme-pick { flex: 1; min-width: 0; }
+#tch-settings .tch-theme-btn {
+    width: 100%; height: 26px; padding: 2px 22px 2px 6px; border-radius: 3px; text-align: left; cursor: pointer; position: relative;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d);
+}
+#tch-settings .tch-theme-btn::after { content: "▾"; position: absolute; right: 6px; top: 3px; color: var(--tch-text-2, #999); }
+#tch-settings .tch-theme-btn:hover { border-color: var(--tch-control, var(--tch-accent, #999)); }
+#tch-settings .tch-theme-list {
+    list-style: none; margin: 2px 0 0; padding: 2px 0; max-height: 210px; overflow-y: auto; border-radius: 3px;
+    background: var(--tch-panel, #241c1e); border: 1px solid var(--tch-control, var(--tch-border, #582d3d));
+}
+#tch-settings .tch-theme-list:focus { outline: none; }
+#tch-settings .tch-theme-list li { padding: 3px 8px; cursor: pointer; color: var(--tch-text, #ddd); }
+#tch-settings .tch-theme-list li[aria-selected="true"] { font-weight: bold; }
+#tch-settings .tch-theme-list li[aria-selected="true"]::before { content: "✓ "; }
+#tch-settings .tch-theme-list li:hover, #tch-settings .tch-theme-list li.active {
+    background: var(--tch-panel-3, #2b1d1f); color: var(--tch-accent-hover, var(--tch-text, #fff));
+}
 `;
 
 const NOTIFY_LABEL = "Contador de nao lidas na aba e aviso de resposta";
@@ -94,6 +124,7 @@ function applyLayout(s) {
     else root.style.removeProperty("--tch-font");
     root.classList.toggle("tch-no-timestamps", !s.timestamps);
     root.classList.toggle("tch-chat-right", s.chatRight);
+    root.classList.toggle("tch-compact", s.compact);
 
     root.classList.toggle("tch-custom-width", s.chatWidth !== null);
     if (s.chatWidth !== null) root.style.setProperty("--tch-chat-width", s.chatWidth + "%");
@@ -114,7 +145,7 @@ function apply(s) {
     applyAvatars(s.avatars);
 
     // Largura/lado mudam a altura do video: o CyTube recalcula a altura do chat
-    const key = [s.chatWidth, s.chatHeight, s.chatRight, s.fontSize].join("|");
+    const key = [s.chatWidth, s.chatHeight, s.chatRight, s.fontSize, s.compact].join("|");
     if (key !== lastLayoutKey) {
         lastLayoutKey = key;
         try { if (typeof window.handleWindowResize === "function") window.handleWindowResize(); } catch (e) { /* opcional */ }
@@ -125,6 +156,7 @@ function apply(s) {
 /** O tema entra antes de tudo, para nao piscar o tema padrao. */
 export function applyEarly() {
     try { applyLayout(getSettings()); } catch (e) { /* sem localStorage: fica o padrao */ }
+    try { applyCustomCss(); } catch (e) { console.error("[CustomCss]", e); }
 }
 
 // ---------- fotos de perfil nas mensagens ----------
@@ -215,6 +247,92 @@ function checkbox(text, checked, onChange) {
     return el("label", {}, [input, text]);
 }
 
+// ---------- escolha de tema com previa ----------
+// Um <select> comum nao avisa quando o mouse passa por cima de uma opcao, entao
+// o tema usa uma lista propria: parar o mouse 0,5 s num tema mostra uma previa na
+// pagina inteira; clicar escolhe; sair da lista, Esc ou fechar o menu desfaz a previa.
+
+export const PREVIEW_DELAY_MS = 500;
+let previewTimer = null;
+
+function previewTheme(id) {
+    document.documentElement.setAttribute("data-tch-theme", id);
+}
+function endPreview() {
+    clearTimeout(previewTimer);
+    previewTimer = null;
+    document.documentElement.setAttribute("data-tch-theme", getSettings().theme);
+}
+
+function themePicker(current) {
+    const wrap = el("div", { className: "tch-theme-pick" });
+    const btn = el("button", { type: "button", className: "tch-theme-btn", textContent: THEMES[current] });
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    const list = el("ul", { className: "tch-theme-list", hidden: true, tabIndex: -1 });
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Tema");
+
+    const items = Object.entries(THEMES).map(([id, name]) => {
+        const li = el("li", { textContent: name });
+        li.dataset.theme = id;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", String(id === current));
+        li.addEventListener("mouseenter", () => {
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(() => previewTheme(id), PREVIEW_DELAY_MS);
+        });
+        li.addEventListener("click", () => choose(id));
+        list.appendChild(li);
+        return li;
+    });
+    // tirar o mouse da lista volta para o tema salvo
+    list.addEventListener("mouseleave", endPreview);
+
+    let active = -1;
+    const setActive = i => {
+        items.forEach((li, j) => li.classList.toggle("active", j === i));
+        active = i;
+        if (items[i]) {
+            items[i].scrollIntoView({ block: "nearest" });
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(() => previewTheme(items[i].dataset.theme), PREVIEW_DELAY_MS);
+        }
+    };
+    const open = () => {
+        list.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        setActive(Math.max(0, items.findIndex(li => li.dataset.theme === getSettings().theme)));
+        clearTimeout(previewTimer); // abrir nao muda nada ate parar num tema
+        list.focus();
+    };
+    const close = () => {
+        list.hidden = true;
+        btn.setAttribute("aria-expanded", "false");
+        endPreview();
+    };
+    function choose(id) {
+        clearTimeout(previewTimer);
+        updateSettings({ theme: id });
+        btn.textContent = THEMES[id];
+        items.forEach(li => li.setAttribute("aria-selected", String(li.dataset.theme === id)));
+        close();
+        btn.focus();
+    }
+    btn.addEventListener("click", () => (list.hidden ? open() : close()));
+    list.addEventListener("keydown", ev => {
+        if (ev.key === "ArrowDown") { ev.preventDefault(); setActive(Math.min(items.length - 1, active + 1)); }
+        else if (ev.key === "ArrowUp") { ev.preventDefault(); setActive(Math.max(0, active - 1)); }
+        else if (ev.key === "Home") { ev.preventDefault(); setActive(0); }
+        else if (ev.key === "End") { ev.preventDefault(); setActive(items.length - 1); }
+        else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); if (items[active]) choose(items[active].dataset.theme); }
+        else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); btn.focus(); }
+        else if (ev.key === "Tab") close();
+    });
+    wrap.append(btn, list);
+    return wrap;
+}
+
 function select(options, value, onChange) {
     const s = el("select");
     for (const [v, text] of Object.entries(options)) s.appendChild(el("option", { value: v, textContent: text, selected: v === value }));
@@ -250,6 +368,53 @@ function slider(label, name, value) {
     return el("div", { className: "tch-set-row" }, [el("span", { textContent: label }), range, out, auto]);
 }
 
+/** Botao que pede um segundo clique em 4 s antes de agir. */
+function confirmBtn(text, onConfirm, needsConfirm = () => true) {
+    const b = el("button", { type: "button", className: "tch-set-auto", textContent: text });
+    let armed = null;
+    b.addEventListener("click", () => {
+        if (!armed && needsConfirm()) {
+            b.textContent = "confirmar?";
+            armed = setTimeout(() => { armed = null; b.textContent = text; }, 4000);
+            return;
+        }
+        clearTimeout(armed);
+        armed = null;
+        b.textContent = text;
+        onConfirm();
+    });
+    return b;
+}
+
+function customCssBox() {
+    const area = el("textarea", { className: "tch-css-area", rows: 7, spellcheck: false, value: getCustomCss(), placeholder: "/* seu CSS aqui */" });
+    area.setAttribute("aria-label", "CSS proprio");
+    area.maxLength = MAX_CSS;
+    const status = el("p", { className: "tch-set-note tch-css-status" });
+    const say = text => { status.textContent = text; };
+    const report = r => {
+        if (r.tooBig) return say(`CSS grande demais (maximo ${MAX_CSS} caracteres).`);
+        if (r.safeMode) return say("Salvo, mas desligado nesta visita (#tchsafe no link).");
+        if (!area.value.trim()) return say("CSS proprio removido.");
+        say("Aplicado." + (r.removed ? ` ${r.removed} item(ns) descartado(s) por seguranca (@import, escapes ou links fora de url()).` : ""));
+    };
+    const apply = el("button", { type: "button", className: "tch-set-auto", textContent: "Aplicar" });
+    apply.addEventListener("click", () => report(setCustomCss(area.value)));
+    const template = confirmBtn("Modelo Chika", () => { area.value = CHIKA_TEMPLATE; area.focus(); say("Modelo colocado. Mude os valores e clique em Aplicar."); },
+        () => area.value.trim() !== "" && area.value !== CHIKA_TEMPLATE);
+    template.title = "Coloca as variaveis de cor do tema Chika para voce editar";
+    const clear = confirmBtn("Limpar", () => { area.value = ""; report(setCustomCss("")); }, () => area.value.trim() !== "");
+    // atalhos do chat (Tab, Enter) nao devem roubar as teclas da caixa
+    area.addEventListener("keydown", ev => { if (ev.key !== "Escape") ev.stopPropagation(); });
+    return el("fieldset", {}, [
+        el("legend", { textContent: "CSS proprio" }),
+        area,
+        el("div", { className: "tch-css-actions" }, [apply, template, clear]),
+        status,
+        el("p", { className: "tch-set-note", textContent: "So muda para voce. Imagens de outros sites passam pelo wsrv.nl (protege seu IP); @import nao e aceito. Se algo quebrar, abra o canal com #tchsafe no fim do link." })
+    ]);
+}
+
 function buildPanel() {
     const s = getSettings();
     const panel = el("div", { id: "tch-settings", className: "tch-ui" });
@@ -262,7 +427,8 @@ function buildPanel() {
 
     panel.appendChild(el("fieldset", {}, [
         el("legend", { textContent: "Aparencia" }),
-        el("div", { className: "tch-set-row" }, [el("span", { textContent: "Tema" }), select(THEMES, s.theme, v => updateSettings({ theme: v }))]),
+        el("div", { className: "tch-set-row tch-set-row-top" }, [el("span", { textContent: "Tema" }), themePicker(s.theme)]),
+        el("p", { className: "tch-set-note", textContent: "Pare o mouse num tema por meio segundo para ver uma previa." }),
         el("div", { className: "tch-set-row" }, [el("span", { textContent: "Fonte" }), select(FONTS, s.font, v => updateSettings({ font: v }))])
     ]));
 
@@ -272,6 +438,7 @@ function buildPanel() {
         checkbox("Mostrar foto de perfil nas mensagens", s.avatars, v => updateSettings({ avatars: v })),
         checkbox("Mostrar horario das mensagens", s.timestamps, v => updateSettings({ timestamps: v })),
         checkbox(NOTIFY_LABEL, s.notify, v => updateSettings({ notify: v })),
+        checkbox("Avisar quando o video mudar enquanto estou fora (aba ou AFK)", s.mediaAlert, v => updateSettings({ mediaAlert: v })),
         el("div", { className: "tch-set-row" }, [el("span", { textContent: "Imagens" }), select(imageModes, getImageMode(), v => setImageMode(v))]),
         el("p", { className: "tch-set-note", textContent: "O modo de imagens vale para as proximas imagens (ou recarregue a pagina)." })
     ]));
@@ -282,8 +449,11 @@ function buildPanel() {
         slider("Altura do chat", "chatHeight", s.chatHeight),
         slider("Letra do chat", "fontSize", s.fontSize),
         checkbox("Chat a direita do video", s.chatRight, v => updateSettings({ chatRight: v })),
+        checkbox("Modo compacto (menos espaco entre as linhas)", s.compact, v => updateSettings({ compact: v })),
         el("p", { className: "tch-set-note", textContent: "Largura e lado so valem com o chat ao lado do video (telas largas)." })
     ]));
+
+    panel.appendChild(customCssBox());
 
     const reset = el("button", { type: "button", className: "tch-set-reset", textContent: "Restaurar padrao" });
     reset.addEventListener("click", () => {
@@ -294,18 +464,6 @@ function buildPanel() {
     });
     panel.appendChild(el("div", { className: "tch-set-foot" }, [reset]));
     return panel;
-}
-
-function placePanel(panel, button) {
-    const r = button.getBoundingClientRect();
-    const w = panel.offsetWidth, h = panel.offsetHeight;
-    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-    // abaixo do botao se couber; senao, acima; senao, no topo
-    let top = r.bottom + 6;
-    if (top + h > window.innerHeight - 8) top = r.top - h - 6;
-    if (top < 8) top = 8;
-    panel.style.left = left + "px";
-    panel.style.top = top + "px";
 }
 
 function onOutside(ev) {
@@ -323,12 +481,13 @@ export function openPanel() {
     const btn = document.getElementById("tch-settings-btn");
     const panel = buildPanel();
     document.body.appendChild(panel);
-    if (btn) { placePanel(panel, btn); btn.setAttribute("aria-expanded", "true"); }
+    if (btn) { placeNear(panel, btn); btn.setAttribute("aria-expanded", "true"); }
     document.addEventListener("mousedown", onOutside, true);
     document.addEventListener("keydown", onKey);
 }
 
 export function closePanel() {
+    if (previewTimer || document.documentElement.getAttribute("data-tch-theme") !== getSettings().theme) endPreview();
     const panel = document.getElementById("tch-settings");
     if (panel) panel.remove();
     const btn = document.getElementById("tch-settings-btn");

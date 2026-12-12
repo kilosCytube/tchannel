@@ -158,6 +158,26 @@ export function insertIntoChatline(text) {
     try { cl.setSelectionRange(caret, caret); } catch (e) { /* input sem selecao */ }
 }
 
+/** Posiciona um painel fixo perto do botao: abaixo se couber, senao acima, senao no topo. */
+export function placeNear(panel, button) {
+    const r = button.getBoundingClientRect();
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    let top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = r.top - h - 6;
+    if (top < 8) top = 8;
+    panel.style.left = left + "px";
+    panel.style.top = top + "px";
+}
+
+/** Segundo do dia em UTC (data-utc-second das linhas) -> "HH:MM" no horario de quem ve. */
+export function localClock(utcSecond) {
+    if (typeof utcSecond !== "number" || !isFinite(utcSecond)) return "--:--";
+    let s = (utcSecond - new Date().getTimezoneOffset() * 60) % 86400;
+    if (s < 0) s += 86400;
+    return String(Math.floor(s / 3600)).padStart(2, "0") + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0");
+}
+
 /** Se a pessoa estava no fim do chat, continua no fim (mesma regra do CyTube). */
 export function keepChatAtBottom() {
     try {
