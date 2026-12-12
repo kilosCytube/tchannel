@@ -1,86 +1,147 @@
 // src/modules/imageUploader.js
+//
+// Colar uma imagem no chat (Ctrl+V) envia a imagem e coloca ".embed <link>" na caixa.
+//
+// O envio passa pelo proxy do canal (proxy/worker.js, um Cloudflare Worker),
+// porque os navegadores nao conseguem enviar direto ao Litterbox/catbox.
+// O proxy aceita so imagens, tem limite de tamanho e de envios por pessoa, e
+// repassa ao Litterbox (apagado em 24h) ou ao catbox (permanente).
+//
+// Por padrao o envio e TEMPORARIO (Litterbox, 24h). Se o Litterbox estiver fora
+// do ar, nada vira permanente sozinho: o usuario e avisado e precisa colar a
+// MESMA imagem de novo em ate 30 s para confirmar o envio permanente (catbox).
 import { localMessage } from "./chatCore.js";
 
-// LISTA DE PROXIES PARA UPLOAD (Apenas os que suportam POST)
-// Nota: AllOrigins foi removido pois não suporta envio de arquivos.
-const PROXY_LIST = [
-    // CorsProxy.io: Geralmente aceita POST. Note o "?" no final.
-    'https://corsproxy.io/?',
-    // ThingProxy: Backup, mas pode ser lento para imagens grandes.
-    'https://thingproxy.freeboard.io/fetch/'
-];
+// Endereco do proxy
+let UPLOAD_ENDPOINT = "https://img-upload.tchannel-tv.workers.dev/upload";
 
-const CATBOX_API = "https://catbox.moe/user/api.php";
+/** So para os testes (test/tests.js). */
+export function _setEndpointForTests(url) { UPLOAD_ENDPOINT = url; }
 
-async function uploadToCatbox(file) {
-    const formData = new FormData();
-    formData.append("reqtype", "fileupload");
-    formData.append("userhash", ""); 
-    formData.append("fileToUpload", file);
+const MAX_BYTES = 8 * 1024 * 1024;
+const TIMEOUT_MS = 40000;
+const CONFIRM_WINDOW_MS = 30000; // prazo para colar de novo e confirmar o envio permanente
+// So aceitamos de volta um link de arquivo do catbox/Litterbox
+const RESULT_URL = /^https:\/\/(files|litter)\.catbox\.moe\/[a-z0-9]{4,16}\.(png|jpe?g|gif|webp)$/i;
 
-    // Tenta proxies sequencialmente
-    for (let i = 0; i < PROXY_LIST.length; i++) {
-        // Correção de URL: Alguns proxies não usam 'url=', apenas o link direto
-        const proxyBase = PROXY_LIST[i];
-        // Se o proxy for o corsproxy.io, ele pede a URL completa logo após o ?
-        // Se for thingproxy, ele geralmente aceita a URL normal
-        const targetUrl = proxyBase + encodeURIComponent(CATBOX_API);
-        
-        console.log(`[ImageUploader] Tentando upload via Proxy ${i+1} (${proxyBase})...`);
+const ERRORS = {
+    413: "imagem grande demais (maximo 8 MB).",
+    415: "so imagens PNG, JPG, GIF ou WebP.",
+    429: "muitos envios seguidos; espere alguns minutos.",
+    502: "o servidor de imagens nao respondeu; tente de novo mais tarde."
+};
 
-        try {
-            const response = await fetch(targetUrl, {
-                method: "POST",
-                body: formData
-            });
+/** Imagem que falhou no envio temporario e espera confirmacao para ir como permanente. */
+let pendingPermanent = null; // { hash, until }
 
-            if (response.ok) {
-                const text = await response.text();
-                // O Catbox retorna apenas a URL em texto plano (ex: https://files.catbox.moe/xyz.png)
-                if (text.startsWith("http")) {
-                    console.log(`[ImageUploader] Sucesso no Proxy ${i+1}`);
-                    return text.trim();
-                } else {
-                    console.warn(`[ImageUploader] Proxy ${i+1} retornou erro da API:`, text);
-                }
-            } else {
-                console.warn(`[ImageUploader] Proxy ${i+1} falhou com status: ${response.status}`);
-            }
-        } catch (err) {
-            console.warn(`[ImageUploader] Erro de rede no Proxy ${i+1}:`, err);
-        }
+class TempUnavailable extends Error {}
+
+function isConfigured() {
+    return !UPLOAD_ENDPOINT.includes("REPLACE-ME");
+}
+
+async function fileHash(file) {
+    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function uploadImage(file, mode) {
+    const form = new FormData();
+    form.append("file", file, "image");
+    form.append("mode", mode);
+
+    let res;
+    try {
+        res = await fetch(UPLOAD_ENDPOINT, {
+            method: "POST",
+            body: form,
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            signal: AbortSignal.timeout(TIMEOUT_MS)
+        });
+    } catch (e) {
+        throw new Error("sem conexao com o servidor de upload.");
     }
-    
-    throw new Error("Não foi possível conectar a nenhum proxy de upload. Tente uma imagem menor ou aguarde.");
+
+    let body = {};
+    try { body = await res.json(); } catch (e) { /* resposta invalida */ }
+
+    if (res.ok && typeof body.url === "string" && RESULT_URL.test(body.url)) {
+        return { url: body.url, expires: body.expires || null };
+    }
+    if (res.status === 502 && mode === "temp") throw new TempUnavailable();
+    throw new Error(ERRORS[res.status] || "resposta inesperada do servidor de upload.");
+}
+
+/** Decide o modo: permanente so se for a mesma imagem que o usuario confirmou colando de novo. */
+async function chooseMode(file) {
+    if (!pendingPermanent || Date.now() > pendingPermanent.until) {
+        pendingPermanent = null;
+        return { mode: "temp", hash: null };
+    }
+    const hash = await fileHash(file);
+    if (hash === pendingPermanent.hash) {
+        pendingPermanent = null;
+        return { mode: "perm", hash };
+    }
+    return { mode: "temp", hash };
+}
+
+async function handleImage(file, chatInput, originalText) {
+    if (file.size > MAX_BYTES) throw new Error(ERRORS[413]);
+
+    const { mode, hash } = await chooseMode(file);
+    try {
+        return await uploadImage(file, mode);
+    } catch (e) {
+        if (!(e instanceof TempUnavailable)) throw e;
+        pendingPermanent = { hash: hash || await fileHash(file), until: Date.now() + CONFIRM_WINDOW_MS };
+        localMessage(
+            "O servidor de imagens temporarias (apagadas em 24h) esta fora do ar.\n" +
+            "Para enviar esta imagem como PERMANENTE (ela NAO sera apagada), " +
+            "cole a mesma imagem de novo nos proximos 30 segundos.");
+        return null;
+    }
 }
 
 function handlePaste(e) {
-    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+    const items = (e.clipboardData || (e.originalEvent && e.originalEvent.clipboardData) || {}).items || [];
     let file = null;
 
-    for (let item of items) {
+    for (const item of items) {
         if (item.kind === "file" && item.type.startsWith("image/")) {
             file = item.getAsFile();
             break;
         }
     }
+    if (!file) return; // texto normal: deixa colar
 
-    if (!file) return; 
+    e.preventDefault();
 
-    e.preventDefault(); 
-    
+    if (!isConfigured()) {
+        localMessage("O envio de imagens ainda nao esta configurado neste canal.");
+        return;
+    }
+
     const chatInput = e.target;
     const originalText = chatInput.value;
-    
+
     // Feedback visual
-    chatInput.value = `[⏳ Uploading ${file.name}...]`;
+    chatInput.value = "[Enviando imagem...]";
     chatInput.disabled = true;
     chatInput.style.cursor = "wait";
 
-    uploadToCatbox(file)
-        .then(url => {
+    handleImage(file, chatInput, originalText)
+        .then(result => {
+            if (!result) {
+                chatInput.value = originalText;
+                return;
+            }
             const prefix = originalText ? originalText + " " : "";
-            chatInput.value = `${prefix}.embed ${url}`;
+            chatInput.value = `${prefix}.embed ${result.url}`;
+            localMessage(result.expires
+                ? `Imagem enviada. Ela sera apagada em ${result.expires}.`
+                : "Imagem enviada como PERMANENTE.");
         })
         .catch(err => {
             chatInput.value = originalText;
@@ -95,15 +156,11 @@ function handlePaste(e) {
 }
 
 function init() {
-    console.log("[ImageUploader] Inicializando (Modo POST)...");
-    const interval = setInterval(() => {
-        const chatLine = document.getElementById("chatline");
-        if (chatLine) {
-            chatLine.removeEventListener("paste", handlePaste);
-            chatLine.addEventListener("paste", handlePaste);
-            clearInterval(interval);
-        }
-    }, 1000);
+    console.log("[ImageUploader] Inicializando...");
+    // Um listener no documento: funciona mesmo que a caixa de texto seja trocada
+    document.addEventListener("paste", (e) => {
+        if (e.target && e.target.id === "chatline") handlePaste(e);
+    });
 }
 
 export default { init };
