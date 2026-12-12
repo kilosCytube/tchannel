@@ -1,0 +1,90 @@
+// src/modules/settingsStore.js
+//
+// Preferencias de cada pessoa (menu de configuracoes), guardadas so no
+// navegador dela (localStorage). Nada disso vai para o servidor.
+// O modo de imagens continua na chave propria "tch-image-mode" (chatEmbeds.js).
+
+const KEY = "tch-settings";
+
+export const THEMES = {
+    chika: "Chika (padrao)",
+    yotsuba: "Yotsuba",
+    tomorrow: "Tomorrow",
+    photon: "Photon",
+    cafe: "Cafe",
+    vhs: "VHS",
+    "vhs-glitchless": "VHS (Glitchless)"
+};
+
+// null = deixa o CyTube decidir (tamanho padrao)
+export const LIMITS = {
+    chatWidth: { min: 25, max: 75, step: 1, unit: "%" },
+    chatHeight: { min: 150, max: 900, step: 10, unit: "px" },
+    fontSize: { min: 10, max: 22, step: 1, unit: "px" }
+};
+
+export const DEFAULTS = Object.freeze({
+    theme: "chika",
+    avatars: false,
+    timestamps: true,
+    notify: true,       // contador no titulo da aba e aviso de resposta
+    chatRight: false,
+    chatWidth: null,
+    chatHeight: null,
+    fontSize: null
+});
+
+const listeners = [];
+let cache = null;
+
+function clean(raw) {
+    const s = Object.assign({}, DEFAULTS);
+    if (!raw || typeof raw !== "object") return s;
+    if (Object.prototype.hasOwnProperty.call(THEMES, raw.theme)) s.theme = raw.theme;
+    for (const k of ["avatars", "timestamps", "notify", "chatRight"]) {
+        if (typeof raw[k] === "boolean") s[k] = raw[k];
+    }
+    for (const [k, lim] of Object.entries(LIMITS)) {
+        const v = Number(raw[k]);
+        if (raw[k] !== null && raw[k] !== undefined && isFinite(v)) {
+            s[k] = Math.min(lim.max, Math.max(lim.min, Math.round(v)));
+        }
+    }
+    return s;
+}
+
+export function getSettings() {
+    if (cache) return Object.assign({}, cache);
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { raw = null; }
+    cache = clean(raw);
+    return Object.assign({}, cache);
+}
+
+export function getSetting(name) {
+    return getSettings()[name];
+}
+
+/** Muda uma ou mais opcoes; valores invalidos sao ignorados. */
+export function updateSettings(patch) {
+    const next = clean(Object.assign(getSettings(), patch));
+    cache = next;
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) { /* modo privado: vale so ate recarregar */ }
+    listeners.forEach(fn => { try { fn(Object.assign({}, next)); } catch (e) { console.error("[Settings]", e); } });
+    return Object.assign({}, next);
+}
+
+export function resetSettings() {
+    try { localStorage.removeItem(KEY); } catch (e) { /* nada */ }
+    cache = null;
+    return updateSettings({});
+}
+
+export function onSettingsChange(fn) {
+    listeners.push(fn);
+}
+
+/** So para os testes: esquece o que foi lido. */
+export function _reloadForTests() {
+    cache = null;
+}

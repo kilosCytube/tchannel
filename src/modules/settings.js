@@ -1,0 +1,321 @@
+// src/modules/settings.js
+//
+// Menu de configuracoes (botao de engrenagem ao lado de "Emote List").
+// Cada pessoa escolhe, so para si:
+// - tema (os mesmos do tchan.lol; as cores ficam em css/tchannel.css)
+// - foto de perfil ao lado das mensagens, horario, contador/aviso de respostas,
+//   modo de imagens (o mesmo do comando .imagens)
+// - largura, altura e tamanho da letra do chat, e de que lado ele fica
+// Tudo fica no localStorage do navegador (settingsStore.js).
+import { THEMES, LIMITS, getSettings, updateSettings, resetSettings, onSettingsChange } from "./settingsStore.js";
+import { getImageMode, setImageMode } from "./chatEmbeds.js";
+import { safeProfileImage } from "./profileImages.js";
+import { watchChatLines, injectStyle, isServerWhisper, keepChatAtBottom } from "./chatCore.js";
+
+const styles = `
+#tch-settings-btn { margin-left: 4px; }
+#tch-settings {
+    position: fixed; z-index: 10050; width: 320px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+    overflow-y: auto; padding: 10px 12px; border-radius: 6px; font-size: 13px;
+    background: var(--tch-panel-2, #1e1415); color: var(--tch-text, #ddd);
+    border: 1px solid var(--tch-border, #582d3d); box-shadow: 0 4px 18px rgba(0,0,0,0.5);
+}
+#tch-settings h4 { margin: 0; font-size: 15px; font-weight: bold; color: var(--tch-accent, inherit); }
+#tch-settings .tch-set-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+#tch-settings .tch-set-close { background: none; border: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
+#tch-settings fieldset { border: none; border-top: 1px solid var(--tch-border, #582d3d); margin: 8px 0 0; padding: 6px 0 0; }
+#tch-settings legend {
+    border: none; margin: 0 0 4px; width: auto; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--tch-text-2, #999);
+}
+#tch-settings label { display: flex; align-items: center; gap: 6px; font-weight: normal; margin: 3px 0; cursor: pointer; }
+#tch-settings .tch-set-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+#tch-settings .tch-set-row > span:first-child { flex: 0 0 104px; }
+#tch-settings select { flex: 1; height: 26px; padding: 2px 4px; border-radius: 3px;
+    background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d); }
+#tch-settings input[type=range] { flex: 1; min-width: 0; accent-color: var(--tch-accent, palevioletred); }
+#tch-settings .tch-set-val { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--tch-text-2, #999); }
+#tch-settings .tch-set-auto, #tch-settings .tch-set-reset {
+    background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d);
+    border-radius: 3px; padding: 1px 6px; font-size: 11px; cursor: pointer;
+}
+#tch-settings .tch-set-auto:disabled { opacity: 0.4; cursor: default; }
+#tch-settings .tch-set-note { font-size: 11px; color: var(--tch-text-2, #999); margin: 2px 0 0; }
+#tch-settings .tch-set-foot { margin-top: 10px; text-align: right; }
+`;
+
+const NOTIFY_LABEL = "Contador de nao lidas na aba e aviso de resposta";
+
+// ---------- aplicar as opcoes na pagina ----------
+
+function applyLayout(s) {
+    const root = document.documentElement;
+    root.setAttribute("data-tch-theme", s.theme);
+    root.classList.toggle("tch-no-timestamps", !s.timestamps);
+    root.classList.toggle("tch-chat-right", s.chatRight);
+
+    root.classList.toggle("tch-custom-width", s.chatWidth !== null);
+    if (s.chatWidth !== null) root.style.setProperty("--tch-chat-width", s.chatWidth + "%");
+    else root.style.removeProperty("--tch-chat-width");
+
+    root.classList.toggle("tch-custom-height", s.chatHeight !== null);
+    if (s.chatHeight !== null) root.style.setProperty("--tch-chat-height", s.chatHeight + "px");
+    else root.style.removeProperty("--tch-chat-height");
+
+    root.classList.toggle("tch-custom-font", s.fontSize !== null);
+    if (s.fontSize !== null) root.style.setProperty("--tch-chat-font", s.fontSize + "px");
+    else root.style.removeProperty("--tch-chat-font");
+}
+
+let lastLayoutKey = "";
+function apply(s) {
+    applyLayout(s);
+    applyAvatars(s.avatars);
+
+    // Largura/lado mudam a altura do video: o CyTube recalcula a altura do chat
+    const key = [s.chatWidth, s.chatHeight, s.chatRight, s.fontSize].join("|");
+    if (key !== lastLayoutKey) {
+        lastLayoutKey = key;
+        try { if (typeof window.handleWindowResize === "function") window.handleWindowResize(); } catch (e) { /* opcional */ }
+    }
+    keepChatAtBottom();
+}
+
+/** O tema entra antes de tudo, para nao piscar o tema padrao. */
+export function applyEarly() {
+    try { applyLayout(getSettings()); } catch (e) { /* sem localStorage: fica o padrao */ }
+}
+
+// ---------- fotos de perfil nas mensagens ----------
+
+const avatarCache = new Map(); // nome -> link (continua valendo depois que a pessoa sai da sala)
+let avatarsOn = false;
+
+function avatarFor(name) {
+    try {
+        const item = typeof window.findUserlistItem === "function" ? window.findUserlistItem(name) : null;
+        if (item) {
+            const profile = item.data("profile");
+            const url = safeProfileImage(profile && profile.image);
+            avatarCache.set(name, url);
+            return url;
+        }
+    } catch (e) { /* sem lista de usuarios */ }
+    return avatarCache.get(name) || "";
+}
+
+function addAvatar(node) {
+    if (!avatarsOn || isServerWhisper(node)) return;
+    const strong = node.querySelector(".username");
+    if (!strong || strong.parentNode.querySelector(".tch-avatar")) return;
+    const name = node.dataset.msgUser || strong.textContent.replace(/:\s*$/, "").trim();
+    const url = avatarFor(name);
+    if (!url) { node.dataset.tchAvatarWait = name; return; }
+    delete node.dataset.tchAvatarWait;
+
+    const img = document.createElement("img");
+    img.className = "tch-avatar";
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.dataset.avatarOf = name;
+    img.src = url; // sempre um link do wsrv.nl montado por nos (profileImages.js)
+    img.addEventListener("error", () => img.remove());
+    strong.parentNode.insertBefore(img, strong);
+}
+
+function allLines() {
+    const buffer = document.getElementById("messagebuffer");
+    return buffer ? Array.from(buffer.children) : [];
+}
+
+function applyAvatars(on) {
+    if (on === avatarsOn) return;
+    avatarsOn = on;
+    if (on) allLines().forEach(n => { if (n.querySelector(".username")) addAvatar(n); });
+    else document.querySelectorAll("#messagebuffer .tch-avatar").forEach(img => img.remove());
+}
+
+/** Alguem entrou ou trocou de foto: atualiza as mensagens dessa pessoa. */
+function refreshAvatarsOf(name) {
+    if (!avatarsOn || !name) return;
+    avatarCache.delete(name);
+    document.querySelectorAll("#messagebuffer .tch-avatar").forEach(img => {
+        if (img.dataset.avatarOf === name) img.remove();
+    });
+    allLines().forEach(n => {
+        const strong = n.querySelector(".username");
+        if (strong && (n.dataset.msgUser || "") === name) addAvatar(n);
+    });
+    keepChatAtBottom();
+}
+
+function watchProfiles() {
+    const socket = window.socket;
+    if (!socket || typeof socket.on !== "function") return;
+    // Roda depois do handler do CyTube, que guarda a foto (ja trocada pelo proxy)
+    const later = name => setTimeout(() => refreshAvatarsOf(name), 0);
+    socket.on("addUser", d => d && later(d.name));
+    socket.on("setUserProfile", d => d && later(d.name));
+}
+
+// ---------- o menu ----------
+
+function el(tag, props = {}, children = []) {
+    const e = Object.assign(document.createElement(tag), props);
+    children.forEach(c => e.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+    return e;
+}
+
+function checkbox(text, checked, onChange) {
+    const input = el("input", { type: "checkbox", checked });
+    input.addEventListener("change", () => onChange(input.checked));
+    return el("label", {}, [input, text]);
+}
+
+function select(options, value, onChange) {
+    const s = el("select");
+    for (const [v, text] of Object.entries(options)) s.appendChild(el("option", { value: v, textContent: text, selected: v === value }));
+    s.addEventListener("change", () => onChange(s.value));
+    return s;
+}
+
+/** Medida atual do CyTube, para o controle comecar de onde a tela esta. */
+function currentSize(name) {
+    const buffer = document.getElementById("messagebuffer");
+    const chat = document.getElementById("chatwrap");
+    const main = document.getElementById("main");
+    if (name === "chatHeight" && buffer) return buffer.getBoundingClientRect().height;
+    if (name === "fontSize" && buffer) return parseFloat(getComputedStyle(buffer).fontSize);
+    if (name === "chatWidth" && chat && main && main.clientWidth) return chat.getBoundingClientRect().width / main.clientWidth * 100;
+    return LIMITS[name].min;
+}
+
+function slider(label, name, value) {
+    const lim = LIMITS[name];
+    const range = el("input", { type: "range", min: lim.min, max: lim.max, step: lim.step });
+    const out = el("span", { className: "tch-set-val" });
+    const auto = el("button", { type: "button", className: "tch-set-auto", textContent: "padrao", title: "Voltar ao tamanho padrao do CyTube" });
+    const show = v => {
+        const shown = v === null ? Math.round(Math.min(lim.max, Math.max(lim.min, currentSize(name)))) : v;
+        range.value = shown;
+        out.textContent = v === null ? "auto" : v + lim.unit;
+        auto.disabled = v === null;
+    };
+    range.addEventListener("input", () => { updateSettings({ [name]: Number(range.value) }); show(Number(range.value)); });
+    auto.addEventListener("click", () => { updateSettings({ [name]: null }); show(null); });
+    show(value);
+    return el("div", { className: "tch-set-row" }, [el("span", { textContent: label }), range, out, auto]);
+}
+
+function buildPanel() {
+    const s = getSettings();
+    const panel = el("div", { id: "tch-settings", className: "tch-ui" });
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Configuracoes");
+
+    const close = el("button", { type: "button", className: "tch-set-close", textContent: "✕", title: "Fechar (Esc)" });
+    close.addEventListener("click", closePanel);
+    panel.appendChild(el("div", { className: "tch-set-head" }, [el("h4", { textContent: "Configuracoes" }), close]));
+
+    panel.appendChild(el("fieldset", {}, [
+        el("legend", { textContent: "Aparencia" }),
+        el("div", { className: "tch-set-row" }, [el("span", { textContent: "Tema" }), select(THEMES, s.theme, v => updateSettings({ theme: v }))])
+    ]));
+
+    const imageModes = { show: "Mostrar", click: "Clicar para ver", never: "Nunca" };
+    panel.appendChild(el("fieldset", {}, [
+        el("legend", { textContent: "Chat" }),
+        checkbox("Mostrar foto de perfil nas mensagens", s.avatars, v => updateSettings({ avatars: v })),
+        checkbox("Mostrar horario das mensagens", s.timestamps, v => updateSettings({ timestamps: v })),
+        checkbox(NOTIFY_LABEL, s.notify, v => updateSettings({ notify: v })),
+        el("div", { className: "tch-set-row" }, [el("span", { textContent: "Imagens" }), select(imageModes, getImageMode(), v => setImageMode(v))]),
+        el("p", { className: "tch-set-note", textContent: "O modo de imagens vale para as proximas imagens (ou recarregue a pagina)." })
+    ]));
+
+    panel.appendChild(el("fieldset", {}, [
+        el("legend", { textContent: "Tamanho" }),
+        slider("Largura do chat", "chatWidth", s.chatWidth),
+        slider("Altura do chat", "chatHeight", s.chatHeight),
+        slider("Letra do chat", "fontSize", s.fontSize),
+        checkbox("Chat a direita do video", s.chatRight, v => updateSettings({ chatRight: v })),
+        el("p", { className: "tch-set-note", textContent: "Largura e lado so valem com o chat ao lado do video (telas largas)." })
+    ]));
+
+    const reset = el("button", { type: "button", className: "tch-set-reset", textContent: "Restaurar padrao" });
+    reset.addEventListener("click", () => {
+        resetSettings();
+        setImageMode("show");
+        const open = document.getElementById("tch-settings");
+        if (open) { closePanel(); openPanel(); }
+    });
+    panel.appendChild(el("div", { className: "tch-set-foot" }, [reset]));
+    return panel;
+}
+
+function placePanel(panel, button) {
+    const r = button.getBoundingClientRect();
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    // abaixo do botao se couber; senao, acima; senao, no topo
+    let top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = r.top - h - 6;
+    if (top < 8) top = 8;
+    panel.style.left = left + "px";
+    panel.style.top = top + "px";
+}
+
+function onOutside(ev) {
+    const panel = document.getElementById("tch-settings");
+    const btn = document.getElementById("tch-settings-btn");
+    if (panel && !panel.contains(ev.target) && !(btn && btn.contains(ev.target))) closePanel();
+}
+
+function onKey(ev) {
+    if (ev.key === "Escape") closePanel();
+}
+
+export function openPanel() {
+    if (document.getElementById("tch-settings")) return;
+    const btn = document.getElementById("tch-settings-btn");
+    const panel = buildPanel();
+    document.body.appendChild(panel);
+    if (btn) { placePanel(panel, btn); btn.setAttribute("aria-expanded", "true"); }
+    document.addEventListener("mousedown", onOutside, true);
+    document.addEventListener("keydown", onKey);
+}
+
+export function closePanel() {
+    const panel = document.getElementById("tch-settings");
+    if (panel) panel.remove();
+    const btn = document.getElementById("tch-settings-btn");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    document.removeEventListener("mousedown", onOutside, true);
+    document.removeEventListener("keydown", onKey);
+}
+
+function addButton() {
+    if (document.getElementById("tch-settings-btn")) return;
+    const emotes = document.getElementById("emotelistbtn");
+    const parent = emotes ? emotes.parentNode : document.getElementById("leftcontrols");
+    if (!parent) return;
+    const btn = el("button", { type: "button", id: "tch-settings-btn", className: "btn btn-sm btn-default", title: "Configuracoes" });
+    btn.setAttribute("aria-label", "Configuracoes");
+    btn.setAttribute("aria-expanded", "false");
+    btn.appendChild(el("span", { className: "glyphicon glyphicon-cog" }));
+    btn.addEventListener("click", () => (document.getElementById("tch-settings") ? closePanel() : openPanel()));
+    parent.insertBefore(btn, emotes ? emotes.nextSibling : null);
+}
+
+function init() {
+    injectStyle("tch-settings-css", styles);
+    addButton();
+    watchChatLines(addAvatar);
+    watchProfiles();
+    onSettingsChange(apply);
+    apply(getSettings());
+    console.log("[Settings] Menu de configuracoes pronto.");
+}
+
+export default { init };

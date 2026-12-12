@@ -18,6 +18,11 @@ const PROFILE_SIZE = { w: 200, h: 200 };
 // Um link wsrv.nl vindo do usuario NAO entra aqui e e embrulhado de novo.
 const generated = new Set();
 
+/** Link seguro (wsrv.nl, montado por nos) para a foto; "" se nao ha foto valida. */
+export function safeProfileImage(src) {
+    return safeImage(src);
+}
+
 function safeImage(src) {
     if (!src) return "";
     if (generated.has(src)) return src;
