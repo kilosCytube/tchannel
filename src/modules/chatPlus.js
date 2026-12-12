@@ -225,6 +225,7 @@ function countBelow(node) {
     const buf = document.getElementById("messagebuffer");
     if (!buf || window.SCROLLCHAT !== false || atBottom(buf)) return;
     if (node.dataset.msgUser && node.dataset.msgUser === myName()) return;
+    if (node.matches(".tch-pause-dup, .tch-pause-end, .tch-edit-source")) return; // linhas escondidas
     below++;
     const b = newMsgsButton();
     if (b) { b.hidden = false; b.textContent = `↓ ${below} nova${below > 1 ? "s" : ""}`; }

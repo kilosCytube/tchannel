@@ -5,7 +5,7 @@
 //
 // - ".embed! <link>" e spoiler/NSFW: a imagem fica borrada ate clicar.
 // - Cada pessoa escolhe como ver imagens (comando .imagens): mostrar (padrao),
-//   clicar para ver (nada e carregado antes do clique) ou nunca.
+//   ou Modo SFW (nada e carregado antes do clique).
 // - Clicar numa imagem abre ela grande por cima da pagina (lightbox).
 // - Moderadores tem o botao "ocultar": manda ".ocultar <id>" no chat e a imagem
 //   daquela mensagem some para todos que tem o script. ".mostrar <id>" desfaz.
@@ -23,7 +23,7 @@ export const MOD_RANK = 2;
 const MOD_LINE = /^\s*\.(ocultar|mostrar)\s+(\d{6})\s*$/i;
 const USER_LINE = /^\s*\.ocultar-imagens\s+([\w-]{1,20})\s*$/i;
 const MODE_KEY = "tch-image-mode";
-export const IMAGE_MODES = { mostrar: "show", clicar: "click", nunca: "never" };
+export const IMAGE_MODES = { mostrar: "show", sfw: "click", clicar: "click" };
 
 const styles = `
 .chat-embed-container { position: relative; display: inline-block; margin-top: 5px; max-width: 100%; vertical-align: top; }
@@ -64,14 +64,14 @@ button.tch-embed-placeholder:hover { color: var(--tch-accent-hover, #fff); borde
 export function getImageMode() {
     try {
         const v = localStorage.getItem(MODE_KEY);
-        return v === "click" || v === "never" ? v : "show";
+        return v === "click" || v === "never" ? "click" : "show"; // "never" (opcao antiga) vira Modo SFW
     } catch (e) {
         return "show";
     }
 }
 
 export function setImageMode(mode) {
-    if (!["show", "click", "never"].includes(mode)) return false;
+    if (!["show", "click"].includes(mode)) return false;
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) { return false; }
     return true;
 }
@@ -190,12 +190,6 @@ function createEmbed(url, { blurred, msgId }) {
     if (!proxiedImageUrl(url, DISPLAY_SIZE)) return null; // link que nao e http(s): fica como esta
     const mode = getImageMode();
 
-    if (mode === "never") {
-        const note = document.createElement("span");
-        note.className = "tch-embed-placeholder";
-        note.textContent = "[imagem oculta pelas suas configuracoes]";
-        return note;
-    }
     const make = (blur) => {
         const img = createImage(url, { blurred: blur });
         if (img) {

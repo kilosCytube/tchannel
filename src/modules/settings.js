@@ -100,7 +100,7 @@ const styles = `
 #tch-settings .tch-theme-list li[aria-selected="true"] { font-weight: bold; }
 #tch-settings .tch-theme-list li[aria-selected="true"]::before { content: "✓ "; }
 #tch-settings .tch-theme-list li:hover, #tch-settings .tch-theme-list li.active {
-    background: var(--tch-panel-3, #2b1d1f); color: var(--tch-accent-hover, var(--tch-text, #fff));
+    background: var(--tch-panel-3, #2b1d1f); color: var(--tch-text, #fff);
 }
 `;
 
@@ -433,7 +433,7 @@ function buildPanel() {
         el("div", { className: "tch-set-row" }, [el("span", { textContent: "Fonte" }), select(FONTS, s.font, v => updateSettings({ font: v }))])
     ]));
 
-    const imageModes = { show: "Mostrar", click: "Clicar para ver", never: "Nunca" };
+    const imageModes = { show: "Mostrar", click: "Modo SFW (clicar para ver)" };
     panel.appendChild(el("fieldset", {}, [
         el("legend", { textContent: "Chat" }),
         checkbox("Mostrar foto de perfil nas mensagens", s.avatars, v => updateSettings({ avatars: v })),

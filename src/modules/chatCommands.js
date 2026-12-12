@@ -214,22 +214,21 @@ const commands = {
 
     // Comando: Imagens (preferencia local)
     imagens: {
-        description: "Escolhe como ver as imagens do chat (mostrar, clicar, nunca).",
+        description: "Escolhe como ver as imagens do chat (mostrar ou sfw).",
         usage: "Muda como as imagens do chat aparecem para VOCE.\n\n" +
                ".imagens mostrar (padrao: aparecem direto)\n" +
-               ".imagens clicar (nada e carregado ate voce clicar)\n" +
-               ".imagens nunca (nao aparecem)\n" +
+               ".imagens sfw (Modo SFW: nada e carregado ate voce clicar)\n" +
                ".imagens (mostra a opcao atual)\n\n" +
                "Dicas: '.embed! <link>' manda a imagem borrada (spoiler/NSFW).\n" +
                "||texto|| esconde o texto ate clicar. Clique no nome de alguem para mencionar.",
         run: (params) => {
-            const names = { show: "mostrar", click: "clicar", never: "nunca" };
+            const names = { show: "mostrar", click: "Modo SFW" };
             const choice = (params[0] || "").toLowerCase();
-            if (!choice) return localMessage(`Imagens: ${names[getImageMode()]}. Use .imagens mostrar | clicar | nunca`);
+            if (!choice) return localMessage(`Imagens: ${names[getImageMode()]}. Use .imagens mostrar | sfw`);
             const mode = Object.prototype.hasOwnProperty.call(IMAGE_MODES, choice) ? IMAGE_MODES[choice] : null;
-            if (!mode) return localMessage("Use: .imagens mostrar | clicar | nunca");
+            if (!mode) return localMessage("Use: .imagens mostrar | sfw");
             if (!setImageMode(mode)) return localMessage("Nao foi possivel salvar a opcao neste navegador.");
-            localMessage(`Imagens: ${choice}. Vale para as proximas imagens.`);
+            localMessage(`Imagens: ${names[mode]}. Vale para as proximas imagens.`);
         }
     },
 
