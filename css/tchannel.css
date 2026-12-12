@@ -606,7 +606,7 @@ footer { display: none; }
 .navbar-inverse .navbar-nav > .active > a,
 .navbar-inverse .navbar-nav > .open > a,
 .navbar-inverse .navbar-nav > .open > a:hover,
-.navbar-inverse .navbar-nav > .open > a:focus { background: var(--tch-panel-3) none; color: var(--tch-accent-hover); }
+.navbar-inverse .navbar-nav > .open > a:focus { background: var(--tch-panel-3) none; color: var(--tch-text); }
 .navbar-inverse .navbar-collapse,
 .navbar-inverse .navbar-form {
     border-color: var(--tch-border);
@@ -620,7 +620,7 @@ footer { display: none; }
 .dropdown-menu { background-color: var(--tch-panel-2); }
 .dropdown-menu > li > a { color: var(--tch-text); }
 .dropdown-menu > li > a:hover,
-.dropdown-menu > li > a:focus { background: var(--tch-panel-3); color: var(--tch-accent-hover); }
+.dropdown-menu > li > a:focus { background: var(--tch-panel-3); color: var(--tch-text); }
 .userlist_owner { color: var(--tch-accent) !important; }
 .userlist_item { color: var(--tch-text); }
 
@@ -669,7 +669,7 @@ footer { display: none; }
 .nav-tabs > li > a { color: var(--tch-accent); }
 .nav > li > a:hover,
 .nav > li > a:focus,
-.nav-pills > li > a:hover { background: var(--tch-panel-3) none; color: var(--tch-accent-hover); }
+.nav-pills > li > a:hover { background: var(--tch-panel-3) none; color: var(--tch-text); }
 .nav-tabs > li > a:hover { background: var(--tch-panel-3) none; border-color: var(--tch-border); }
 .nav-pills > li.active > a,
 .nav-pills > li.active > a:hover,
@@ -722,8 +722,8 @@ select.form-control {
 }
 /* Mouse em cima / apertado: fundo um pouco mais forte, texto continua legivel
    (o slate.css usa um degrade preto aqui) */
-.btn:hover,
-.btn:focus,
+.btn:not(.btn-primary):not(.btn-success):not(.btn-info):not(.btn-warning):not(.btn-danger):hover,
+.btn:not(.btn-primary):not(.btn-success):not(.btn-info):not(.btn-warning):not(.btn-danger):focus,
 .btn-default:hover,
 .btn-default:focus,
 .btn:active,
@@ -867,3 +867,67 @@ html.tch-custom-height body:not(.chatOnly) #userlist { height: var(--tch-chat-he
     html.tch-chat-right body:not(.chatOnly) #controlsrow::before, html.tch-chat-right body:not(.chatOnly) #controlsrow::after,
     html.tch-chat-right body:not(.chatOnly) #playlistrow::before, html.tch-chat-right body:not(.chatOnly) #playlistrow::after { display: none; }
 }
+
+/* ===================== Restos do slate.css ===================== */
+/* O slate.css (tema base do CyTube) tem degrades pretos e texto branco no hover;
+   nos temas claros (Yotsuba B, 55ch...) isso fica feio. Aqui tudo usa as cores do tema. */
+
+/* Botoes coloridos (cadeado da fila, etc.): mantem a cor, so clareiam um pouco */
+.btn-primary:hover, .btn-primary:focus,
+.btn-success:hover, .btn-success:focus,
+.btn-info:hover, .btn-info:focus,
+.btn-warning:hover, .btn-warning:focus,
+.btn-danger:hover, .btn-danger:focus { background-image: none; filter: brightness(1.12); text-shadow: none; }
+
+/* Paginas (Emote List, busca de videos) */
+.pagination > li > a,
+.pagination > li > span { background: var(--tch-panel-2) none; color: var(--tch-text); border-color: var(--tch-btn-border); text-shadow: none; }
+.pagination > li > a:hover,
+.pagination > li > a:focus,
+.pagination > li > span:hover,
+.pagination > li > span:focus { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-control); }
+.pagination > .active > a,
+.pagination > .active > a:hover,
+.pagination > .active > a:focus,
+.pagination > .active > span,
+.pagination > li.active > a,
+.pagination > li.active > span { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-control); font-weight: bold; }
+.pagination > .disabled > a,
+.pagination > .disabled > a:hover,
+.pagination > .disabled > span,
+.pagination > li.disabled > a,
+.pagination > li.disabled > span { background: var(--tch-panel-2) none; color: var(--tch-text-2); border-color: var(--tch-btn-border); }
+.pager > li > a, .pager > li > a:hover { background: var(--tch-panel-2) none; color: var(--tch-text); border-color: var(--tch-btn-border); }
+
+/* Listas e tabelas (janelas de configuracao do canal, playlists salvas) */
+.list-group-item { background-color: var(--tch-panel-2); color: var(--tch-text); border-color: var(--tch-border); }
+a.list-group-item:hover,
+a.list-group-item:focus,
+.list-group-item.active,
+.list-group-item.active:hover,
+.list-group-item.active:focus { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-control); }
+.table-hover > tbody > tr:hover,
+.table-hover > tbody > tr:hover > td,
+.table-hover > tbody > tr:hover > th { background-color: var(--tch-panel-3); color: var(--tch-text); }
+
+.navbar-inverse .navbar-toggle:hover,
+.navbar-inverse .navbar-toggle:focus { background-color: var(--tch-panel-3); }
+.close:hover, .close:focus { color: var(--tch-text); opacity: 1; }
+.btn-link:hover, .btn-link:focus { color: var(--tch-accent-hover); }
+a.label:hover, a.badge:hover { color: var(--tch-text); }
+.form-control:focus {
+    border-color: var(--tch-control);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tch-control) 25%, transparent);
+}
+
+/* ===================== Barras de rolagem ===================== */
+/* Lista de usuarios: sem barra (nunca tem gente suficiente); ainda rola com a roda se precisar */
+#userlist { scrollbar-width: none; }
+#userlist::-webkit-scrollbar { display: none; }
+
+/* Chat, fila e caixas: barra fina na cor do tema, sem setas */
+#messagebuffer, #queue, #chatline, .modal-body, .tch-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--tch-control, #888) 60%, transparent) transparent;
+}
+#messagebuffer:hover, #queue:hover { scrollbar-color: var(--tch-control, #888) transparent; }
