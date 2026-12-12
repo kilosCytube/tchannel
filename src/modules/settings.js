@@ -23,7 +23,7 @@ const styles = `
 #tch-settings h4 { margin: 0; font-size: 15px; font-weight: bold; color: var(--tch-accent, inherit); }
 #tch-settings .tch-set-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 #tch-settings .tch-set-close { background: none; border: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
-#tch-settings fieldset { border: none; border-top: 1px solid var(--tch-border, #582d3d); margin: 8px 0 0; padding: 6px 0 0; }
+#tch-settings fieldset { min-width: 0; border: none; border-top: 1px solid var(--tch-border, #582d3d); margin: 8px 0 0; padding: 6px 0 0; }
 #tch-settings legend {
     border: none; margin: 0 0 4px; width: auto; font-size: 11px; text-transform: uppercase;
     letter-spacing: 0.05em; color: var(--tch-text-2, #999);
@@ -33,9 +33,33 @@ const styles = `
 #tch-settings .tch-set-row > span:first-child { flex: 0 0 104px; }
 #tch-settings select { flex: 1; height: 26px; padding: 2px 4px; border-radius: 3px;
     background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d); }
-#tch-settings input[type=range] { flex: 1; min-width: 0; cursor: pointer; }
-#tch-settings input[type=range],
 #tch-settings input[type=checkbox] { accent-color: var(--tch-control, var(--tch-accent, palevioletred)); }
+/* Sliders desenhados aqui (o padrao do navegador tem trilho cinza-escuro, feio nos temas claros) */
+#tch-settings input[type=range] {
+    flex: 1 1 0; width: 0; min-width: 0; height: 16px; margin: 0; padding: 0; cursor: pointer;
+    -webkit-appearance: none; appearance: none; background: transparent;
+}
+#tch-settings input[type=range]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--tch-text, #ddd) 25%, transparent);
+}
+#tch-settings input[type=range]::-moz-range-track {
+    height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--tch-text, #ddd) 25%, transparent);
+}
+#tch-settings input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--tch-control, palevioletred); }
+#tch-settings input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+    background: var(--tch-control, palevioletred); border: 2px solid var(--tch-panel-2, #1e1415);
+    box-shadow: 0 0 0 1px var(--tch-control, palevioletred);
+}
+#tch-settings input[type=range]::-moz-range-thumb {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--tch-control, palevioletred); border: 2px solid var(--tch-panel-2, #1e1415);
+    box-shadow: 0 0 0 1px var(--tch-control, palevioletred);
+}
+#tch-settings input[type=range]:hover::-webkit-slider-thumb,
+#tch-settings input[type=range]:focus-visible::-webkit-slider-thumb { transform: scale(1.15); }
+#tch-settings input[type=range]:focus { outline: none; }
+#tch-settings input[type=range]:focus-visible { outline: 1px dotted var(--tch-control, palevioletred); outline-offset: 2px; }
 #tch-settings .tch-set-val { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--tch-text-2, #999); }
 #tch-settings .tch-set-auto, #tch-settings .tch-set-reset {
     background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d);
