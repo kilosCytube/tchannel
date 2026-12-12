@@ -23,6 +23,7 @@ export const IMAGE_MODES = { mostrar: "show", clicar: "click", nunca: "never" };
 const styles = `
 .chat-embed-container { position: relative; display: inline-block; margin-top: 5px; }
 .chat-embed-image { max-width: 400px; max-height: 200px; border-radius: 4px; display: block; cursor: zoom-in; }
+.chat-embed-container.tch-blurred { overflow: hidden; border-radius: 4px; } /* o borrado nao vaza para fora da imagem */
 .chat-embed-container.tch-blurred .chat-embed-image { filter: blur(18px); cursor: pointer; }
 .chat-embed-container.tch-blurred::after {
     content: "spoiler / NSFW: clique para ver"; position: absolute; inset: 0; display: flex;
@@ -226,16 +227,29 @@ function hideEmbedsOf(msgId) {
     });
 }
 
-/** Linha ".ocultar 123456" de um moderador: esconde as imagens daquela mensagem. */
-function handleHideLine(node) {
+/**
+ * Linha ".ocultar 123456" de um moderador: esconde as imagens daquela mensagem.
+ * Ao entrar na sala, o historico do chat pode chegar antes da lista de usuarios;
+ * se quem mandou ainda nao aparece na lista, tenta de novo por alguns segundos.
+ */
+const HIDE_RETRIES = 8;
+const HIDE_RETRY_MS = 1000;
+
+function handleHideLine(node, attempt = 0) {
+    if (node.dataset.hideDone) return true;
     const span = getMessageSpan(node);
     if (!span) return false;
     const m = span.textContent.match(HIDE_LINE);
     if (!m) return false;
     const rank = userRank(node.dataset.msgUser || "");
-    if (rank === null || rank < MOD_RANK) return false; // nao e moderador (ou saiu da sala): vira texto normal
+    if (rank === null && attempt < HIDE_RETRIES) {
+        setTimeout(() => { if (node.isConnected) handleHideLine(node, attempt + 1); }, HIDE_RETRY_MS);
+        return false;
+    }
+    if (rank === null || rank < MOD_RANK) return false; // nao e moderador (ou saiu da sala): fica como texto normal
+    node.dataset.hideDone = "true";
     hideEmbedsOf(m[1]);
-    span.replaceChildren(Object.assign(document.createElement("span"), { className: "tch-mod-note", textContent: "🛡 ocultou uma imagem." }));
+    span.replaceChildren(Object.assign(document.createElement("span"), { className: "tch-mod-note", textContent: "(moderador) ocultou uma imagem." }));
     return true;
 }
 

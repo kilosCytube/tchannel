@@ -158,6 +158,13 @@ export function insertIntoChatline(text) {
     try { cl.setSelectionRange(caret, caret); } catch (e) { /* input sem selecao */ }
 }
 
+/** Se a pessoa estava no fim do chat, continua no fim (mesma regra do CyTube). */
+export function keepChatAtBottom() {
+    try {
+        if (window.SCROLLCHAT && typeof window.scrollChat === "function") window.scrollChat();
+    } catch (e) { /* opcional */ }
+}
+
 /**
  * Processa as linhas que ja estao no chat e observa as novas.
  * Os callbacks rodam na ordem em que os modulos chamam esta funcao.
@@ -176,11 +183,15 @@ export function watchChatLines(callback) {
     };
 
     Array.from(buffer.children).forEach(run);
+    keepChatAtBottom();
 
     const observer = new MutationObserver(mutations => {
         for (const mutation of mutations) {
             mutation.addedNodes.forEach(run);
         }
+        // O CyTube rola o chat ANTES de nos mexermos na linha (caixa de resposta,
+        // divisoria etc. deixam a linha mais alta); rola de novo para nao cortar a mensagem.
+        keepChatAtBottom();
     });
     observer.observe(buffer, { childList: true });
     return observer;

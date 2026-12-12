@@ -273,6 +273,24 @@ function renderReply(node) {
     markReplyToMe(node, box);
 }
 
+/**
+ * O aviso do navegador do CyTube (pingMessage) mostra o texto cru da mensagem;
+ * troca ".reply 123456 @nome texto" por "↪ texto".
+ */
+export function cleanReplyText(text) {
+    return String(text).replace(/^\s*\.reply\s+\d{1,10}\s*(?:@[\w-]{1,20}(?=\s|$)\s*)?/i, "↪ ");
+}
+
+function cleanNotifications() {
+    const original = window.pingMessage;
+    if (typeof original !== "function" || original.__tchClean) return;
+    const wrapped = function (isHighlight, title, body) {
+        return original.call(this, isHighlight, title, typeof body === "string" ? cleanReplyText(body) : body);
+    };
+    wrapped.__tchClean = true;
+    window.pingMessage = wrapped;
+}
+
 function processLine(node) {
     if (isServerWhisper(node)) return;
     addReplyButton(node);
@@ -285,6 +303,7 @@ function init() {
 
     window.replyToMessage = replyToId;
     window.scrollToMessage = scrollToMessage;
+    cleanNotifications();
 
     // Esc na caixa de texto cancela a resposta
     document.addEventListener("keydown", (ev) => {
