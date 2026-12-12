@@ -3,33 +3,101 @@
 // Colar uma imagem no chat (Ctrl+V) envia a imagem e coloca ".embed <link>" na caixa.
 //
 // O envio passa pelo proxy do canal (proxy/worker.js, um Cloudflare Worker),
-// porque os navegadores nao conseguem enviar direto ao Litterbox/catbox.
-// O proxy aceita so imagens, tem limite de tamanho e de envios por pessoa, e
-// repassa ao Litterbox (apagado em 24h) ou ao catbox (permanente).
+// porque os navegadores nao conseguem enviar direto aos sites de imagem, e a
+// chave do imgbb precisa ficar secreta no proxy.
+// O proxy aceita so imagens, tira os metadados (GPS etc.), tem limite de
+// tamanho e de envios por pessoa, e repassa ao imgbb (apagado em 24h) ou ao
+// catbox (permanente).
 //
-// Por padrao o envio e TEMPORARIO (Litterbox, 24h). Se o Litterbox estiver fora
-// do ar, nada vira permanente sozinho: o usuario e avisado e precisa colar a
-// MESMA imagem de novo em ate 30 s para confirmar o envio permanente (catbox).
+// Anti-robo: cada envio leva um token do Cloudflare Turnstile. O script do
+// Turnstile so e carregado quando alguem cola uma imagem (quem so assiste nao
+// fala com o Cloudflare). A maioria nao ve nada; as vezes aparece uma caixinha
+// para marcar acima do chat.
+//
+// Por padrao o envio e TEMPORARIO (imgbb, 24h). Se o imgbb estiver fora do ar,
+// nada vira permanente sozinho: o usuario e avisado e precisa colar a MESMA
+// imagem de novo em ate 30 s para confirmar o envio permanente (catbox).
 import { localMessage } from "./chatCore.js";
 
 // Endereco do proxy
 let UPLOAD_ENDPOINT = "https://img-upload.tchannel-tv.workers.dev/upload";
+// Chave PUBLICA do widget Turnstile (pode ficar no codigo; a secreta fica so no proxy)
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGr589FOF1BFRHia";
+const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tchTurnstileReady";
 
 /** So para os testes (test/tests.js). */
 export function _setEndpointForTests(url) { UPLOAD_ENDPOINT = url; }
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const TIMEOUT_MS = 40000;
+const BOT_CHECK_TIMEOUT_MS = 60000; // tempo para a pessoa marcar a caixinha, se aparecer
 const CONFIRM_WINDOW_MS = 30000; // prazo para colar de novo e confirmar o envio permanente
-// So aceitamos de volta um link de arquivo do catbox/Litterbox
-const RESULT_URL = /^https:\/\/(files|litter)\.catbox\.moe\/[a-z0-9]{4,16}\.(png|jpe?g|gif|webp)$/i;
+// So aceitamos de volta um link de arquivo do imgbb ou do catbox
+const RESULT_URL = /^https:\/\/(i\.ibb\.co\/[A-Za-z0-9]{4,16}\/[A-Za-z0-9._-]{1,64}|files\.catbox\.moe\/[a-z0-9]{4,16})\.(png|jpe?g|gif|webp)$/i;
 
 const ERRORS = {
+    403: "a verificacao anti-robo falhou; tente de novo.",
     413: "imagem grande demais (maximo 8 MB).",
     415: "so imagens PNG, JPG, GIF ou WebP.",
     429: "muitos envios seguidos; espere alguns minutos.",
-    502: "o servidor de imagens nao respondeu; tente de novo mais tarde."
+    502: "o servidor de imagens nao respondeu; tente de novo mais tarde.",
+    503: "o envio de imagens ainda nao esta configurado no servidor."
 };
+
+// ---------- anti-robo (Cloudflare Turnstile) ----------
+
+let turnstileLoading = null;
+
+function loadTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (!turnstileLoading) {
+        turnstileLoading = new Promise((resolve, reject) => {
+            window.__tchTurnstileReady = () => resolve(window.turnstile);
+            const s = document.createElement("script");
+            s.src = TURNSTILE_SCRIPT;
+            s.async = true;
+            s.onerror = () => { turnstileLoading = null; reject(new Error("nao foi possivel carregar a verificacao anti-robo.")); };
+            document.head.appendChild(s);
+        });
+    }
+    return turnstileLoading;
+}
+
+function botCheckBox(chatInput) {
+    let box = document.getElementById("tch-botcheck");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "tch-botcheck";
+        const form = chatInput.closest("form") || chatInput;
+        form.parentNode.insertBefore(box, form);
+    }
+    return box;
+}
+
+/** Um token novo por envio (cada token so vale uma vez). */
+async function getBotToken(chatInput) {
+    const ts = await loadTurnstile();
+    const box = botCheckBox(chatInput);
+    return new Promise((resolve, reject) => {
+        let widgetId = null;
+        const done = (fn, value) => {
+            clearTimeout(timer);
+            try { if (widgetId !== null) ts.remove(widgetId); } catch (e) { /* ja removido */ }
+            fn(value);
+        };
+        const fail = () => done(reject, new Error(ERRORS[403]));
+        const timer = setTimeout(fail, BOT_CHECK_TIMEOUT_MS);
+        widgetId = ts.render(box, {
+            sitekey: TURNSTILE_SITE_KEY,
+            action: "upload",
+            appearance: "interaction-only", // so aparece se precisar marcar
+            callback: token => done(resolve, token),
+            "error-callback": fail,
+            "expired-callback": fail,
+            "timeout-callback": fail
+        });
+    });
+}
 
 /** Imagem que falhou no envio temporario e espera confirmacao para ir como permanente. */
 let pendingPermanent = null; // { hash, until }
@@ -45,10 +113,11 @@ async function fileHash(file) {
     return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function uploadImage(file, mode) {
+async function uploadImage(file, mode, token) {
     const form = new FormData();
     form.append("file", file, "image");
     form.append("mode", mode);
+    form.append("cf-turnstile-response", token);
 
     let res;
     try {
@@ -91,13 +160,14 @@ async function handleImage(file, chatInput, originalText) {
     if (file.size > MAX_BYTES) throw new Error(ERRORS[413]);
 
     const { mode, hash } = await chooseMode(file);
+    const token = await getBotToken(chatInput);
     try {
-        return await uploadImage(file, mode);
+        return await uploadImage(file, mode, token);
     } catch (e) {
         if (!(e instanceof TempUnavailable)) throw e;
         pendingPermanent = { hash: hash || await fileHash(file), until: Date.now() + CONFIRM_WINDOW_MS };
         localMessage(
-            "O servidor de imagens temporarias (apagadas em 24h) esta fora do ar.\n" +
+            "O servidor de imagens temporarias (apagadas em 24h) nao respondeu.\n" +
             "Para enviar esta imagem como PERMANENTE (ela NAO sera apagada), " +
             "cole a mesma imagem de novo nos proximos 30 segundos.");
         return null;

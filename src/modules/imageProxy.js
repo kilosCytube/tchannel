@@ -15,6 +15,11 @@
 
 const PROXY_BASE = "https://wsrv.nl/";
 
+// Hosts de imagens temporarias (o envio pelo chat apaga em 24h). O wsrv guarda
+// copia por 1 ano por padrao; para estes, so por 1 dia, para a copia nao durar
+// mais que o original.
+const TEMP_HOSTS = ["i.ibb.co", "litter.catbox.moe"];
+
 /**
  * Link do wsrv.nl para a imagem, ou null se o link nao e http(s).
  * w/h: tamanho maximo (o wsrv reduz a imagem; nunca aumenta).
@@ -34,5 +39,6 @@ export function proxiedImageUrl(url, { w, h } = {}) {
     if (h > 0) query += "&h=" + Math.floor(h);
     if (w > 0 || h > 0) query += "&fit=inside&we";
     query += "&n=-1"; // mantem GIFs animados
+    if (TEMP_HOSTS.includes(parsed.hostname)) query += "&maxage=1d";
     return PROXY_BASE + query;
 }
