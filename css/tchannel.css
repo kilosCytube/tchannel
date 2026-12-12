@@ -816,6 +816,17 @@ html.tch-no-timestamps #messagebuffer .timestamp { display: none; }
 /* Tamanho do texto do chat */
 html.tch-custom-font #messagebuffer { font-size: var(--tch-chat-font); }
 
+/* Modo compacto: menos espaco entre linhas do chat, da lista de usuarios e da fila */
+html.tch-compact #messagebuffer > div { padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; line-height: 1.25; }
+html.tch-compact #messagebuffer .timestamp { font-size: 0.85em; opacity: 0.75; }
+html.tch-compact .tch-avatar { width: 16px; height: 16px; margin-right: 3px; }
+html.tch-compact .tch-unread-divider, html.tch-compact .tch-media-note { margin: 2px 0; }
+html.tch-compact .chat-embed-image { max-height: 120px; max-width: min(240px, 100%); }
+html.tch-compact #userlist .userlist_item { line-height: 1.2; padding-top: 0; padding-bottom: 0; }
+html.tch-compact #chatheader, html.tch-compact #videowrap-header { padding-top: 1px; padding-bottom: 1px; }
+html.tch-compact #queue > li { padding-top: 2px; padding-bottom: 2px; }
+html.tch-compact #chatline { height: 28px; padding-top: 3px; padding-bottom: 3px; }
+
 /* Altura do chat (o CyTube ajusta pela altura do video; aqui a pessoa escolhe) */
 html.tch-custom-height body:not(.chatOnly) #messagebuffer,
 html.tch-custom-height body:not(.chatOnly) #userlist { height: var(--tch-chat-height) !important; }
