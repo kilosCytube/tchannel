@@ -1,0 +1,130 @@
+// src/modules/chatCore.js
+// Funcoes de chat compartilhadas pelos outros modulos:
+// envio (com a mesma logica do CyTube), mensagens locais e utilitarios de DOM.
+
+/** Escapa texto para poder ser usado com seguranca em innerHTML. */
+export function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+/** true enquanto o cooldown anti-flood do CyTube estiver ativo. */
+export function isThrottled() {
+    return window.CHATTHROTTLE === true;
+}
+
+/**
+ * Envia uma mensagem ao chat replicando o handler original do CyTube (ui.js):
+ * chapeu de admin (/a), "Name Color" (meta.modflair) e o atalho /m.
+ */
+export function emitChat(msg) {
+    const client = window.CLIENT || {};
+    const opts = window.USEROPTS || {};
+    const modRank = (window.Rank && window.Rank.Moderator) || 2;
+    const meta = {};
+
+    if (opts.adminhat && client.rank >= 255) {
+        msg = "/a " + msg;
+    } else if (opts.modhat && client.rank >= modRank) {
+        meta.modflair = client.rank;
+    }
+
+    // O comando /m nao existe mais no servidor; o CyTube emula no cliente
+    if (client.rank >= 2 && msg.indexOf("/m ") === 0) {
+        meta.modflair = client.rank;
+        msg = msg.substring(3);
+    }
+
+    window.socket.emit("chatMsg", { msg: msg, meta: meta });
+}
+
+/**
+ * Mostra uma mensagem so para voce (sussurro "[server]").
+ * O texto e escapado; quebras de linha viram <br>.
+ */
+export function localMessage(text) {
+    if (typeof window.addChatMessage !== "function") return;
+
+    try {
+        // O CyTube descarta mensagens com horario menor que LASTCHAT.time.
+        // O relogio local pode estar atrasado em relacao ao servidor, entao usamos
+        // pelo menos LASTCHAT.time e depois restauramos o valor original.
+        const last = window.LASTCHAT;
+        const prevTime = last ? last.time : undefined;
+        const base = typeof prevTime === "number" && isFinite(prevTime) ? prevTime : 0;
+
+        window.addChatMessage({
+            username: "[server]",
+            msg: escapeHtml(text).replace(/\n/g, "<br>"),
+            meta: { addClass: "server-whisper", addClassToNameAndTimestamp: true },
+            time: Math.max(Date.now(), base)
+        });
+
+        if (last) last.time = prevTime;
+    } catch (e) {
+        console.error("[ChatCore] Erro ao mostrar mensagem local:", e);
+    }
+}
+
+/** true se o elemento e uma linha de mensagem de usuario (div.chat-msg-*). */
+export function isChatLine(node) {
+    return !!node && node.nodeType === 1 &&
+        typeof node.className === "string" && /(^|\s)chat-msg-/.test(node.className);
+}
+
+/** true se a linha e um sussurro local (mensagens "[server]" geradas no cliente). */
+export function isServerWhisper(node) {
+    return !!node.querySelector(".server-whisper");
+}
+
+/** Usuario "seguro" usado pelo CyTube na classe chat-msg-<usuario>. */
+export function safeUsername(name) {
+    return String(name).replace(/[^\w-]/g, "\\$");
+}
+
+/** Le o usuario da classe chat-msg-<usuario> da linha. */
+export function userFromClass(node) {
+    const cls = node.className.split(/\s+/).find(c => c.indexOf("chat-msg-") === 0);
+    return cls ? cls.substring("chat-msg-".length) : null;
+}
+
+/** O <span> com o texto da mensagem (o ultimo span filho, ignorando timestamp e botao de reply). */
+export function getMessageSpan(node) {
+    const spans = Array.from(node.children).filter(el =>
+        el.tagName === "SPAN" &&
+        !el.classList.contains("timestamp") &&
+        !el.classList.contains("reply-btn"));
+    return spans.length ? spans[spans.length - 1] : null;
+}
+
+/**
+ * Processa as linhas que ja estao no chat e observa as novas.
+ * Os callbacks rodam na ordem em que os modulos chamam esta funcao.
+ */
+export function watchChatLines(callback) {
+    const buffer = document.getElementById("messagebuffer");
+    if (!buffer) return null;
+
+    const run = node => {
+        if (!isChatLine(node)) return;
+        try {
+            callback(node);
+        } catch (e) {
+            console.error("[ChatCore] Erro ao processar mensagem:", e);
+        }
+    };
+
+    Array.from(buffer.children).forEach(run);
+
+    const observer = new MutationObserver(mutations => {
+        for (const mutation of mutations) {
+            mutation.addedNodes.forEach(run);
+        }
+    });
+    observer.observe(buffer, { childList: true });
+    return observer;
+}

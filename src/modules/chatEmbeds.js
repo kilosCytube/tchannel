@@ -1,59 +1,71 @@
 // src/modules/chatEmbeds.js
+// ".embed <link de imagem>" no chat vira a imagem inline.
+import { getMessageSpan, watchChatLines } from "./chatCore.js";
 
-function createImgHtml(url) {
-    return `<div class="chat-embed-container" style="margin-top: 5px;">
-                <a href="${url}" target="_blank">
-                    <img src="${url}" class="chat-embed-image" style="max-width: 400px; max-height: 200px; border-radius: 4px; display: block;"/>
-                </a>
-            </div>`;
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp)$/i;
+
+/** So http(s), e a extensao precisa estar no fim do caminho (nao vale "?x=.png"). */
+function isImageUrl(href) {
+    try {
+        const url = new URL(href);
+        return (url.protocol === "https:" || url.protocol === "http:") && IMAGE_EXT.test(url.pathname);
+    } catch (e) {
+        return false;
+    }
+}
+
+function createImage(url) {
+    const container = document.createElement("div");
+    container.className = "chat-embed-container";
+    container.style.marginTop = "5px";
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    const img = document.createElement("img");
+    img.src = url;
+    img.className = "chat-embed-image";
+    img.style.cssText = "max-width: 400px; max-height: 200px; border-radius: 4px; display: block;";
+    img.addEventListener("load", () => {
+        if (window.SCROLLCHAT && typeof window.scrollChat === "function") window.scrollChat();
+    });
+
+    link.appendChild(img);
+    container.appendChild(link);
+    return container;
+}
+
+/**
+ * Procura, dentro do texto da mensagem, um link precedido de ".embed".
+ * Mexe so nesses nos (nao reescreve o innerHTML da linha inteira, que
+ * apagava o handler do botao de reply).
+ */
+function embedImages(node) {
+    if (node.dataset.embedProcessed) return;
+    // Respeita a opcao do usuario "remover imagens do chat"
+    if (window.USEROPTS && window.USEROPTS.strip_image) return;
+
+    const span = getMessageSpan(node);
+    if (!span) return;
+
+    for (const anchor of Array.from(span.querySelectorAll("a[href]"))) {
+        const prev = anchor.previousSibling;
+        if (!prev || prev.nodeType !== Node.TEXT_NODE) continue;
+
+        const match = prev.nodeValue.match(/(^|\s)\.embed\s*$/i);
+        if (!match || !isImageUrl(anchor.href)) continue;
+
+        prev.nodeValue = prev.nodeValue.substring(0, prev.nodeValue.length - match[0].length + match[1].length);
+        anchor.replaceWith(createImage(anchor.href));
+        node.dataset.embedProcessed = "true";
+    }
 }
 
 function init() {
-    const targetNode = document.getElementById("messagebuffer");
-    if (!targetNode) return;
-
-    const observer = new MutationObserver((mutations) => {
-        for (const mutation of mutations) {
-            for (const node of mutation.addedNodes) {
-                if (node.nodeType !== 1) continue; 
-
-                // Procura o elemento que contém o texto da mensagem
-                // No CyTube geralmente é um span dentro da div da mensagem
-                // Mas vamos olhar o innerHTML da div inteira para garantir
-                let msgHtml = node.innerHTML;
-
-                // CORREÇÃO: Regex ajustada para pegar o link DENTRO da tag <a> gerada pelo CyTube
-                // Procura por: .embed (espaço) <a href="(URL DA IMAGEM)" ...
-                const embedRegex = /\.embed\s+<a\s+href="([^"]+)"[^>]*>.*?<\/a>/i;
-                const match = msgHtml.match(embedRegex);
-
-                if (match) {
-                    // match[0] é todo o trecho ".embed <a ... </a>"
-                    // match[1] é a URL limpa capturada no href
-                    const fullMatch = match[0];
-                    const url = match[1];
-
-                    // Verifica se é imagem mesmo (segurança extra visual)
-                    if (url.match(/\.(jpg|jpeg|png|gif|webp|bmp)/i)) {
-                        // Substitui o comando e o link pelo HTML da imagem
-                        node.innerHTML = node.innerHTML.replace(fullMatch, createImgHtml(url));
-                        
-                        // Marca como processado para evitar loops (embora o replace já resolva)
-                        node.dataset.embedProcessed = "true";
-
-                        // Rola o chat se necessário
-                        const img = node.querySelector("img.chat-embed-image");
-                        if (img && window.SCROLLCHAT) {
-                            img.onload = () => window.scrollChat();
-                        }
-                    }
-                }
-            }
-        }
-    });
-
-    observer.observe(targetNode, { childList: true, subtree: true });
-    console.log("[ChatEmbeds] Observador de imagens corrigido iniciado.");
+    watchChatLines(embedImages);
+    console.log("[ChatEmbeds] Observador de imagens iniciado.");
 }
 
 export default { init };

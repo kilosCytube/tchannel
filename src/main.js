@@ -9,18 +9,24 @@ import ChatId from "./modules/chatId.js";
 import ChatReply from "./modules/chatReply.js"; // <--- Novo
 
 window.TChannel = {
+    initialized: false,
+
     init() {
+        if (this.initialized) return;
+        this.initialized = true;
+
         console.log("[TChannel] Inicializando sistema modular completo...");
-        
-        // Ordem sugerida para evitar conflitos de DOM:     
-        UITweaks.init();       
-        //DriveMetadata.init();  
+
+        // Ordem sugerida para evitar conflitos de DOM:
+        UITweaks.init();
+        //DriveMetadata.init();
         // DriveSync.init(); // Desativado: Iframe não aceita conexões externas
         ChatCommands.init();
-        ImageUploader.init();  
+        UITweaks.onOutgoing(ChatCommands.handleOutgoing); // Comandos rodam no envio
+        ImageUploader.init();
         ChatId.init();         // Gera IDs (Importante vir antes do Reply)
         ChatReply.init();      // Usa os IDs para criar botões
-        ChatEmbeds.init();     
+        ChatEmbeds.init();
     }
 };
 

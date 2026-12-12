@@ -1,4 +1,5 @@
 // src/modules/chatReply.js
+import { getMessageSpan, isServerWhisper, watchChatLines } from "./chatCore.js";
 
 const styles = `
 /* Garante que a mensagem seja a referência para o botão absoluto */
@@ -67,123 +68,134 @@ function injectStyles() {
     }
 }
 
+const ID_PATTERN = /^\d{1,10}$/;
+const PREVIEW_MAX = 60;
+
+function findMessage(id) {
+    if (!ID_PATTERN.test(String(id))) return null;
+    return document.querySelector(`#messagebuffer [data-msg-id="${id}"]`);
+}
+
 function replyToId(id) {
     const chatline = document.getElementById("chatline");
-    if (!chatline) return;
-    
-    let currentText = chatline.value.replace(/^\.reply\s+\S+\s*/, "");
+    if (!chatline || !ID_PATTERN.test(String(id))) return;
+
+    const currentText = chatline.value.replace(/^\.reply\s+\S+\s*/, "");
     chatline.value = `.reply ${id} ${currentText}`;
     chatline.focus();
 }
 
 function scrollToMessage(id) {
-    const target = document.querySelector(`[data-msg-id="${id}"]`);
+    const target = findMessage(id);
     if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "center" });
         target.classList.remove("highlight-anim");
-        void target.offsetWidth; 
+        void target.offsetWidth;
         target.classList.add("highlight-anim");
     } else {
         console.warn("[ChatReply] Mensagem original não encontrada.");
     }
 }
 
-function createReplyHeader(targetId) {
-    const targetMsg = document.querySelector(`[data-msg-id="${targetId}"]`);
+/** Nome exibido do autor de uma linha do chat. */
+function getAuthor(node) {
+    const strong = node.querySelector(".username");
+    if (strong) return strong.textContent.replace(/:\s*$/, "").trim();
+    // Mensagens seguidas do mesmo usuario nao mostram o nome; usa o que o ChatId guardou
+    return node.dataset.msgUser || "Desconhecido";
+}
+
+/** Texto puro (sem HTML) da mensagem, para o preview. */
+function getPreviewText(node) {
+    const span = getMessageSpan(node);
+    if (!span) return "";
+
+    const clone = span.cloneNode(true);
+    // Emotes viram o nome do emote em vez de sumirem
+    clone.querySelectorAll("img").forEach(img => {
+        img.replaceWith(document.createTextNode(img.title || img.alt || "[imagem]"));
+    });
+
+    let text = clone.textContent.replace(/\s+/g, " ").trim();
+    if (text.length > PREVIEW_MAX) text = text.substring(0, PREVIEW_MAX) + "...";
+    return text;
+}
+
+/**
+ * Monta a caixa "Respondendo a ...".
+ * Tudo e criado com textContent: o texto citado vem do chat e NUNCA pode virar HTML.
+ */
+function buildReplyBox(targetId) {
+    const targetMsg = findMessage(targetId);
     let username = "Desconhecido";
     let text = "Mensagem antiga ou apagada";
 
     if (targetMsg) {
-        const userSpan = targetMsg.querySelector('.username');
-        if (userSpan) username = userSpan.innerText.replace(/:$/, ''); 
-        else {
-            const classList = targetMsg.className.split(' ');
-            const userClass = classList.find(c => c.startsWith('chat-msg-'));
-            if (userClass) username = userClass.replace('chat-msg-', '');
-        }
-
-        const clone = targetMsg.cloneNode(true);
-        const toRemove = clone.querySelectorAll('.timestamp, .username, .reply-btn, .reply-box');
-        toRemove.forEach(el => el.remove());
-        
-        text = clone.innerText.trim();
-        if (text.length > 60) text = text.substring(0, 60) + "...";
+        username = getAuthor(targetMsg);
+        text = getPreviewText(targetMsg);
     }
 
-    return `<div class="reply-box" onclick="window.scrollToMessage('${targetId}')">
-                <span class="reply-header">↪ Respondendo a ${username}:</span> 
-                <span class="reply-msg">${text}</span>
-            </div>`;
+    const box = document.createElement("div");
+    box.className = "reply-box";
+    box.dataset.replyTo = targetId;
+    box.addEventListener("click", () => scrollToMessage(targetId));
+
+    const header = document.createElement("span");
+    header.className = "reply-header";
+    header.textContent = `↪ Respondendo a ${username}:`;
+
+    const msg = document.createElement("span");
+    msg.className = "reply-msg";
+    msg.textContent = text;
+
+    box.append(header, " ", msg);
+    return box;
+}
+
+function addReplyButton(node) {
+    if (node.querySelector(".reply-btn") || !node.dataset.msgId) return;
+
+    const btn = document.createElement("span");
+    btn.className = "reply-btn";
+    btn.textContent = "↩";
+    btn.title = "Responder";
+    btn.addEventListener("click", () => replyToId(node.dataset.msgId));
+
+    // Posicao absoluta: fica no canto direito da mensagem
+    node.appendChild(btn);
+}
+
+/** Troca o prefixo ".reply 123456" pela caixa de resposta. */
+function renderReply(node) {
+    if (node.dataset.replyRendered) return;
+
+    const span = getMessageSpan(node);
+    const first = span && span.firstChild;
+    if (!first || first.nodeType !== Node.TEXT_NODE) return;
+
+    const match = first.nodeValue.match(/^\s*\.reply\s+(\d{1,10})\s*/i);
+    if (!match) return;
+
+    node.dataset.replyRendered = "true";
+    first.nodeValue = first.nodeValue.substring(match[0].length);
+    node.insertBefore(buildReplyBox(match[1]), span);
+}
+
+function processLine(node) {
+    if (isServerWhisper(node)) return;
+    addReplyButton(node);
+    renderReply(node);
 }
 
 function init() {
-    console.log("[ChatReply] Inicializando (Posicionamento Absoluto)...");
+    console.log("[ChatReply] Inicializando...");
     injectStyles();
 
     window.replyToMessage = replyToId;
     window.scrollToMessage = scrollToMessage;
 
-    const targetNode = document.getElementById("messagebuffer");
-    if (!targetNode) return;
-
-    const observer = new MutationObserver((mutations) => {
-        for (const mutation of mutations) {
-            for (const node of mutation.addedNodes) {
-                if (node.nodeType !== 1) continue;
-                if (!node.className || !node.className.includes('chat-msg-')) continue;
-
-                if (node.querySelector('.server-whisper') || node.classList.contains('server-msg-reconnect')) continue;
-
-                // 1. Inserir Botão (Agora com Append, pois é absoluto)
-                if (!node.querySelector('.reply-btn')) {
-                    const btn = document.createElement('span');
-                    btn.className = 'reply-btn';
-                    btn.innerHTML = '↩'; 
-                    btn.title = "Responder";
-                    btn.onclick = () => {
-                        const id = node.getAttribute('data-msg-id');
-                        if (id) replyToId(id);
-                        else if (window.generateMsgId) {
-                            const timestamp = node.querySelector('.timestamp')?.innerText || "";
-                            const newId = window.generateMsgId(node.className.split('-')[2], node.innerText, timestamp);
-                            replyToId(newId);
-                        }
-                    };
-                    
-                    // Com position: absolute, tanto faz ser append ou prepend, 
-                    // mas append no final garante que fique "sobre" o texto se houver colisão
-                    node.appendChild(btn);
-                }
-
-                // 2. Renderizar Caixa de Resposta
-                const allSpans = node.querySelectorAll('span');
-                let found = false;
-
-                for (let span of allSpans) {
-                    if (found) break;
-                    if (span.classList.contains('timestamp') || span.classList.contains('username') || span.classList.contains('reply-btn')) continue;
-
-                    const text = span.innerHTML;
-                    const match = text.match(/^\s*\.reply\s+(\d+)/i);
-
-                    if (match) {
-                        found = true;
-                        const replyId = match[1];
-                        const fullMatch = match[0];
-
-                        const headerHtml = createReplyHeader(replyId);
-                        const previewDiv = document.createElement("div");
-                        previewDiv.innerHTML = headerHtml;
-
-                        span.innerHTML = text.replace(fullMatch, "").trim();
-                        span.parentNode.insertBefore(previewDiv, span);
-                    }
-                }
-            }
-        }
-    });
-
-    observer.observe(targetNode, { childList: true });
+    // Precisa rodar DEPOIS do ChatId.init(), que gera os IDs
+    watchChatLines(processLine);
 }
 
 export default { init };

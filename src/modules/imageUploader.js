@@ -1,4 +1,5 @@
 // src/modules/imageUploader.js
+import { localMessage } from "./chatCore.js";
 
 // LISTA DE PROXIES PARA UPLOAD (Apenas os que suportam POST)
 // Nota: AllOrigins foi removido pois não suporta envio de arquivos.
@@ -83,7 +84,8 @@ function handlePaste(e) {
         })
         .catch(err => {
             chatInput.value = originalText;
-            alert(`Falha: ${err.message}`);
+            // Mensagem local em vez de alert(), que travava a pagina
+            localMessage(`Falha no upload da imagem: ${err.message}`);
         })
         .finally(() => {
             chatInput.disabled = false;
