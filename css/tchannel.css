@@ -931,3 +931,20 @@ a.label:hover, a.badge:hover { color: var(--tch-text); }
     scrollbar-color: color-mix(in srgb, var(--tch-control, #888) 60%, transparent) transparent;
 }
 #messagebuffer:hover, #queue:hover { scrollbar-color: var(--tch-control, #888) transparent; }
+
+/* Mouse em cima de uma mensagem: o CyTube marca TODAS as mensagens da pessoa com
+   .nick-hover, e o slate.css pinta de azul-marinho fixo (#112), ilegivel nos temas
+   claros. Aqui e um tom suave da cor do tema sobre o fundo do chat
+   (ex.: lilas claro no Yotsuba B, rosado escuro no Chika). */
+.nick-hover { background-color: color-mix(in srgb, var(--tch-control, #888) 16%, var(--tch-chat-bg, transparent)); }
+html.tch-compact .nick-hover { background-color: color-mix(in srgb, var(--tch-control, #888) 12%, var(--tch-chat-bg, transparent)); }
+
+/* Outras cores fixas do slate.css (escuras), agora pelo tema */
+.profile-box,
+.user-dropdown,
+.emotelist-table td { background-color: var(--tch-panel-2); color: var(--tch-text); border-color: var(--tch-border); }
+.queue_active.queue_temp { background-color: var(--tch-highlight); }
+.poll-notify { color: var(--tch-accent); }
+.chat-shadow { color: var(--tch-text-2); }
+.drink { border-color: var(--tch-control); }
+#drinkcount { background-color: var(--tch-panel-3); color: var(--tch-text); }
