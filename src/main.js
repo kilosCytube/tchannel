@@ -11,6 +11,10 @@ import DriveLinks from "./modules/driveLinks.js";
 import Settings, { applyEarly } from "./modules/settings.js";
 import ModPanel from "./modules/modPanel.js";
 import EmotePins from "./modules/emotePins.js";
+import PlaylistExtras from "./modules/playlistExtras.js";
+import PauseRequest from "./modules/pauseRequest.js";
+import Alerts from "./modules/alerts.js";
+import ChatPlus from "./modules/chatPlus.js";
 
 applyEarly(); // tema e tamanhos escolhidos no menu, antes de a pagina terminar de montar
 
@@ -27,6 +31,7 @@ window.TChannel = {
         UITweaks.init();
         DriveLinks.init();     // Links do Google Drive viram midia personalizada (sem userscript)
         ChatCommands.init();
+        UITweaks.onBeforeSubmit(ChatPlus.beforeSubmit);   // ".editar <id> texto" quando esta editando (antes do reply)
         UITweaks.onBeforeSubmit(ChatReply.beforeSubmit);  // ".reply <id> @nome" na frente da resposta
         UITweaks.onOutgoing(ChatCommands.handleOutgoing); // Comandos rodam no envio
         ImageUploader.init();
@@ -38,6 +43,10 @@ window.TChannel = {
         Settings.init();       // Engrenagem ao lado de "Emote List" (depois do ProfileImages: usa as fotos ja protegidas)
         ModPanel.init();       // Bandeira ao lado da engrenagem, so para moderadores
         EmotePins.init();      // Abas "Todos" / "Fixados" na Emote List
+        PlaylistExtras.init(); // Miniaturas e "quem adicionou" na fila, "Meus", historico
+        PauseRequest.init();   // Pedir pausa (.pausar) e aviso para o lider
+        Alerts.init();         // Enquetes com barras, avisos de eventos, notificacoes (depois da fila)
+        ChatPlus.init();       // Editar, previa, mensagens longas, novas abaixo, anti-flood
     }
 };
 
