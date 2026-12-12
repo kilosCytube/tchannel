@@ -831,6 +831,24 @@ html.tch-compact #chatline { height: 28px; padding-top: 3px; padding-bottom: 3px
 html.tch-custom-height body:not(.chatOnly) #messagebuffer,
 html.tch-custom-height body:not(.chatOnly) #userlist { height: var(--tch-chat-height) !important; }
 
+/* Celular (telas estreitas): chat mais alto, lista de usuarios mais fina,
+   menus ocupando a largura da tela e alvos de toque maiores */
+@media (max-width: 767px) {
+    html:not(.tch-custom-height) body:not(.chatOnly) #messagebuffer,
+    html:not(.tch-custom-height) body:not(.chatOnly) #userlist { min-height: 45vh; }
+    #userlist { width: 90px; font-size: 12px; }
+    #userlist .userlist_item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #tch-settings, #tch-modpanel { left: 8px !important; right: 8px; width: auto !important; }
+    #tch-settings label, #tch-modpanel li { min-height: 30px; }
+    #tch-settings .tch-theme-list li { padding: 7px 8px; }
+    #tch-settings .tch-theme-list { max-height: 45vh; }
+    #tch-settings .tch-set-auto, #tch-settings .tch-set-reset, #tch-modpanel li button { padding: 5px 9px; }
+    #tch-settings input[type=range] { height: 28px; }
+    #emotelist .modal-dialog { margin: 8px; }
+    #emotelist .tch-emote-tabs button { padding: 6px 14px; }
+    #emotelist .tch-emote-pin { width: 24px; height: 24px; line-height: 22px; }
+}
+
 /* Largura do chat e lado (so com chat e video lado a lado, telas >= 992px) */
 /* (nao mexe no modo "Chat Only" do CyTube, body.chatOnly) */
 /* (as tres linhas acompanham: chat/video, botoes, enquete/fila de videos) */
