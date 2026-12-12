@@ -109,7 +109,8 @@ function addEditButton(node) {
     const left = EDIT_WINDOW_S - secDiff(nowUtcSecond(), sec);
     if (!isFinite(sec) || left <= 5) return;
     const span = getMessageSpan(node);
-    if (!span || /^\s*\./.test(span.textContent)) return; // comandos (.reply etc. ja viraram outra coisa)
+    // comandos (.pausar, .ocultar...) viram notas: nao sao editaveis
+    if (!span || /^\s*\./.test(span.textContent) || span.querySelector(".tch-mod-note")) return;
     const btn = el("button", { type: "button", className: "tch-edit-btn tch-ui", textContent: "✎", title: "Editar (por 3 minutos)" });
     btn.addEventListener("click", ev => { ev.stopPropagation(); startEdit(node); });
     span.insertAdjacentElement("afterend", btn);
