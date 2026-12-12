@@ -10,6 +10,7 @@
 import { THEMES, FONTS, LIMITS, getSettings, updateSettings, resetSettings, onSettingsChange } from "./settingsStore.js";
 import { getImageMode, setImageMode } from "./chatEmbeds.js";
 import { getCustomCss, setCustomCss, applyCustomCss, CHIKA_TEMPLATE, MAX_CSS } from "./customCss.js";
+import { askNotifyPermission } from "./alerts.js";
 import { safeProfileImage } from "./profileImages.js";
 import { watchChatLines, injectStyle, isServerWhisper, keepChatAtBottom, placeNear } from "./chatCore.js";
 
@@ -438,9 +439,29 @@ function buildPanel() {
         checkbox("Mostrar foto de perfil nas mensagens", s.avatars, v => updateSettings({ avatars: v })),
         checkbox("Mostrar horario das mensagens", s.timestamps, v => updateSettings({ timestamps: v })),
         checkbox(NOTIFY_LABEL, s.notify, v => updateSettings({ notify: v })),
-        checkbox("Avisar quando o video mudar enquanto estou fora (aba ou AFK)", s.mediaAlert, v => updateSettings({ mediaAlert: v })),
+        checkbox("Recolher mensagens muito longas", s.collapseLong, v => updateSettings({ collapseLong: v })),
+        checkbox("Miniaturas na fila de videos", s.queueThumbs, v => updateSettings({ queueThumbs: v })),
         el("div", { className: "tch-set-row" }, [el("span", { textContent: "Imagens" }), select(imageModes, getImageMode(), v => setImageMode(v))]),
         el("p", { className: "tch-set-note", textContent: "O modo de imagens vale para as proximas imagens (ou recarregue a pagina)." })
+    ]));
+
+    const notifyNote = el("p", { className: "tch-set-note" });
+    const desktop = checkbox("Notificacoes do sistema quando estou fora da aba", s.desktopNotify, async v => {
+        if (!v) { updateSettings({ desktopNotify: false }); notifyNote.textContent = ""; return; }
+        const perm = await askNotifyPermission();
+        const ok = perm === "granted";
+        updateSettings({ desktopNotify: ok });
+        desktop.querySelector("input").checked = ok;
+        notifyNote.textContent = ok ? "Ligado: mencoes, respostas, enquetes e seu video." :
+            perm === "unsupported" ? "Este navegador nao tem notificacoes." : "O navegador bloqueou as notificacoes deste site.";
+    });
+    panel.appendChild(el("fieldset", {}, [
+        el("legend", { textContent: "Avisos" }),
+        checkbox("Video mudou enquanto estou fora (aba ou AFK)", s.mediaAlert, v => updateSettings({ mediaAlert: v })),
+        checkbox("Enquete aberta / encerrada", s.alertPoll, v => updateSettings({ alertPoll: v })),
+        checkbox("Meu video e o proximo / comecou", s.alertMyVideo, v => updateSettings({ alertMyVideo: v })),
+        desktop,
+        notifyNote
     ]));
 
     panel.appendChild(el("fieldset", {}, [

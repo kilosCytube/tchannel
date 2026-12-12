@@ -50,6 +50,11 @@ export const DEFAULTS = Object.freeze({
     notify: true,       // contador no titulo da aba e aviso de resposta
     mediaAlert: true,   // video novo enquanto voce esta fora: "▶" na aba e linha no chat
     compact: false,     // chat mais compacto
+    queueThumbs: true,  // miniaturas na fila de videos (via wsrv.nl)
+    desktopNotify: false, // notificacoes do sistema (precisa da permissao do navegador)
+    alertPoll: true,    // avisos: enquete aberta/encerrada
+    alertMyVideo: true, // avisos: seu video vai comecar / comecou
+    collapseLong: true, // mensagens longas ficam recolhidas
     chatRight: false,
     chatWidth: null,
     chatHeight: null,
@@ -64,7 +69,7 @@ function clean(raw) {
     if (!raw || typeof raw !== "object") return s;
     if (Object.prototype.hasOwnProperty.call(THEMES, raw.theme)) s.theme = raw.theme;
     if (Object.prototype.hasOwnProperty.call(FONTS, raw.font)) s.font = raw.font;
-    for (const k of ["avatars", "timestamps", "notify", "mediaAlert", "compact", "chatRight"]) {
+    for (const k of ["avatars", "timestamps", "notify", "mediaAlert", "compact", "chatRight", "queueThumbs", "desktopNotify", "alertPoll", "alertMyVideo", "collapseLong"]) {
         if (typeof raw[k] === "boolean") s[k] = raw[k];
     }
     for (const [k, lim] of Object.entries(LIMITS)) {

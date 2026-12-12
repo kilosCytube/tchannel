@@ -21,6 +21,7 @@ const DISPLAY_SIZE = { w: 800, h: 400 };   // o CSS mostra no maximo 400x200 (80
 const FULL_SIZE = { w: 2000, h: 2000 };    // tamanho no lightbox / nova aba
 export const MOD_RANK = 2;
 const MOD_LINE = /^\s*\.(ocultar|mostrar)\s+(\d{6})\s*$/i;
+const USER_LINE = /^\s*\.ocultar-imagens\s+([\w-]{1,20})\s*$/i;
 const MODE_KEY = "tch-image-mode";
 export const IMAGE_MODES = { mostrar: "show", clicar: "click", nunca: "never" };
 
@@ -289,8 +290,10 @@ function handleModLine(node, attempt = 0) {
     if (node.dataset.hideDone) return true;
     const span = getMessageSpan(node);
     if (!span) return false;
-    const m = span.textContent.match(MOD_LINE);
-    if (!m) return false;
+    const text = span.textContent;
+    let m = text.match(MOD_LINE);
+    const um = m ? null : text.match(USER_LINE);
+    if (!m && !um) return false;
     const by = node.dataset.msgUser || "";
     const rank = userRank(by);
     if (rank === null && attempt < HIDE_RETRIES) {
@@ -299,6 +302,22 @@ function handleModLine(node, attempt = 0) {
     }
     if (rank === null || rank < MOD_RANK) return false; // nao e moderador (ou saiu da sala): fica como texto normal
     node.dataset.hideDone = "true";
+    if (um) {
+        // todas as imagens daquela pessoa que estao no chat agora
+        const target = um[1];
+        const ids = new Set();
+        document.querySelectorAll("#messagebuffer > div[data-msg-id]").forEach(line => {
+            if (line.dataset.msgUser === target && line !== node && line.querySelector(".chat-embed-container, button.tch-embed-placeholder")) ids.add(line.dataset.msgId);
+        });
+        ids.forEach(hideEmbedsOf);
+        modLog.push({ action: "ocultar-imagens", by, target, count: ids.size, time: Number(node.dataset.utcSecond) || null });
+        if (modLog.length > LOG_MAX) modLog.shift();
+        span.replaceChildren(Object.assign(document.createElement("span"), {
+            className: "tch-mod-note", textContent: `(moderador) ocultou ${ids.size} imagem(ns) de ${target}.`
+        }));
+        changed();
+        return true;
+    }
     const action = m[1].toLowerCase();
     if (action === "ocultar") hideEmbedsOf(m[2]);
     else showEmbedsOf(m[2]);
@@ -309,6 +328,14 @@ function handleModLine(node, attempt = 0) {
         textContent: action === "ocultar" ? "(moderador) ocultou uma imagem." : "(moderador) mostrou de novo uma imagem."
     }));
     changed();
+    return true;
+}
+
+/** Esconde todas as imagens de uma pessoa (menu da lista de usuarios, so moderadores). */
+export function sendHideUserImages(name) {
+    if (!/^[\w-]{1,20}$/.test(String(name))) return false;
+    if (!window.CLIENT || !(window.CLIENT.rank >= MOD_RANK)) return false;
+    emitChat(`.ocultar-imagens ${name}`);
     return true;
 }
 

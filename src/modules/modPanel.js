@@ -10,7 +10,7 @@
 // (chatEmbeds.js). Quem abrir o painel "na marra" sem ser moderador manda so
 // um texto comum que ninguem obedece.
 import { injectStyle, placeNear, localClock } from "./chatCore.js";
-import { MOD_RANK, getRecentEmbeds, getModLog, onEmbedsChange, isHidden, sendModAction } from "./chatEmbeds.js";
+import { MOD_RANK, getRecentEmbeds, getModLog, onEmbedsChange, isHidden, sendModAction, sendHideUserImages } from "./chatEmbeds.js";
 
 const styles = `
 #tch-mod-btn { margin-left: 4px; }
@@ -123,7 +123,8 @@ function renderBody(panel) {
             el("span", { className: "tch-mod-time", textContent: localClock(a.time) }),
             el("span", { className: "tch-mod-what" }, [
                 el("span", { className: "tch-mod-user", textContent: a.by }),
-                (a.action === "ocultar" ? " ocultou " : " mostrou ") + "#" + a.msgId
+                a.action === "ocultar-imagens" ? ` ocultou ${a.count} imagem(ns) de ${a.target}`
+                    : (a.action === "ocultar" ? " ocultou " : " mostrou ") + "#" + a.msgId
             ])
         ]);
         // "desfazer" so na acao que ainda vale (a ultima daquele id)
@@ -198,12 +199,58 @@ export function syncButton() {
     parent.insertBefore(btn, after ? after.nextSibling : null);
 }
 
+// ---------- menu da lista de usuarios (clicar no nome) ----------
+
+/** Acrescenta "Ocultar imagens" no menu que o CyTube abre ao clicar no nome (so moderadores). */
+export function addUserMenuItem(entry) {
+    if (!isMod() || !entry || !entry.find) return;
+    const name = entry.data("name");
+    if (!name || name === (window.CLIENT && window.CLIENT.name)) return;
+    const group = entry.find(".user-dropdown .btn-group-vertical");
+    if (!group.length || group.find(".tch-hide-imgs").length) return;
+    const btn = el("button", { type: "button", className: "btn btn-xs btn-default tch-hide-imgs", textContent: "Ocultar imagens" });
+    btn.title = "Esconde, para todos, as imagens desta pessoa que estao no chat";
+    let armed = null;
+    btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (!armed) {
+            btn.textContent = "confirmar?";
+            armed = setTimeout(() => { armed = null; btn.textContent = "Ocultar imagens"; }, 4000);
+            return;
+        }
+        clearTimeout(armed); armed = null;
+        btn.textContent = "Ocultar imagens";
+        sendHideUserImages(name);
+        entry.find(".user-dropdown").hide();
+    });
+    group[0].appendChild(btn);
+}
+
+function hookUserMenu() {
+    const orig = window.addUserDropdown;
+    if (typeof orig !== "function" || orig.__tch) return;
+    const wrapped = function (entry) {
+        const r = orig.apply(this, arguments);
+        try { addUserMenuItem(entry); } catch (e) { console.error("[ModPanel]", e); }
+        return r;
+    };
+    wrapped.__tch = true;
+    window.addUserDropdown = wrapped;
+    // quem ja esta na lista
+    if (window.jQuery) window.jQuery("#userlist .userlist_item").each(function () { addUserMenuItem(window.jQuery(this)); });
+}
+
 function init() {
     injectStyle("tch-modpanel-css", styles);
+    hookUserMenu();
     syncButton();
     // CyTube manda "rank" ao logar/promover; o handler dele atualiza CLIENT.rank antes ou depois do nosso
     const socket = window.socket;
-    if (socket && typeof socket.on === "function") socket.on("rank", () => setTimeout(syncButton, 0));
+    if (socket && typeof socket.on === "function") socket.on("rank", () => setTimeout(() => {
+        syncButton();
+        // menus ja montados ganham (ou perdem) o botao
+        if (window.jQuery && typeof window.addUserDropdown === "function") window.jQuery("#userlist .userlist_item").each(function () { window.addUserDropdown(window.jQuery(this)); });
+    }, 0));
     onEmbedsChange(() => {
         const panel = document.getElementById("tch-modpanel");
         if (panel) renderBody(panel);
