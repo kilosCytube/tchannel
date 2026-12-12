@@ -152,7 +152,9 @@ function makeChatMultiline() {
             newChatline.attr({
                 'id': oldChatline.attr('id'),
                 'class': oldChatline.attr('class'),
-                'placeholder': 'Envie uma mensagem (Shift+Enter para pular linha)',
+                // celular: sem Shift+Enter e sem espaco para a dica longa
+                'placeholder': window.matchMedia && window.matchMedia("(max-width: 600px), (hover: none)").matches
+                    ? 'Envie uma mensagem' : 'Envie uma mensagem (Shift+Enter para pular linha)',
                 'maxlength': oldChatline.attr('maxlength'),
                 'spellcheck': 'false',
                 'rows': '1'
