@@ -6,25 +6,35 @@
  * (essas pessoas ficam sempre com o tema Chika).
  *
  * Todas as cores vem das variaveis --tch-*. O tema Chika e o padrao; os outros
- * (os mesmos do tchan.lol) so trocam as variaveis. O menu de configuracoes
+ * sao os mesmos do tchan.lol, com as cores de cada tema de la copiadas uma a uma
+ * (o nome da variavel do tchan.lol esta ao lado). O menu de configuracoes
  * (src/modules/settings.js) escolhe o tema com <html data-tch-theme="...">.
  *
- * Imagens de fundo passam pelo wsrv.nl ou sao feitas em CSS puro: quem assiste
- * nunca carrega nada direto de outro site.
+ * Imagens de fundo: as dos temas do tchan.lol ficam em css/backgrounds/ (copias,
+ * servidas pelo jsDelivr junto com este arquivo); a do Chika passa pelo wsrv.nl.
+ * Quem assiste nunca carrega nada direto de outro site.
  */
 
 /* ===================== Temas ===================== */
 
-:root,
+/* Chika: padrao (tambem para quem nao tem o JavaScript, sem data-tch-theme) */
+html:not([data-tch-theme]),
 html[data-tch-theme="chika"] {
     --tch-bg: #140e10;
     --tch-bg-image: url("https://wsrv.nl/?url=https%3A%2F%2Ffiles.horriblecodes.org%2FIz0mE0Fu.png&n=-1");
+    --tch-bg-pos: 0 0;
     --tch-bg-repeat: repeat;
     --tch-text: hsl(342, 30%, 71%);
     --tch-text-2: hsl(342, 15%, 55%);
     --tch-panel: #241c1e;
     --tch-panel-2: #1e1415;
     --tch-panel-3: #2b1d1f;
+    --tch-chat-bg: #140e10;
+    --tch-header: #241c1e;
+    --tch-header-border: #582d3d;
+    --tch-panel-shadow: none;
+    --tch-well: #1e1415;            /* so o Chika: caixa de avisos igual ao CSS antigo */
+    --tch-well-border: #99719c;
     --tch-border: #582d3d;
     --tch-accent: palevioletred;
     --tch-accent-hover: #ffb3cc;
@@ -46,58 +56,69 @@ html[data-tch-theme="chika"] {
 }
 
 html[data-tch-theme="yotsuba"] {
-    --tch-bg: #ffe;
-    --tch-bg-image: linear-gradient(#fed6af, #ffe 200px);
-    --tch-bg-repeat: no-repeat;
-    --tch-text: maroon;
-    --tch-text-2: rgb(80, 0, 0);
-    --tch-panel: #f0e0d6;
-    --tch-panel-2: #fff;
-    --tch-panel-3: #f0c0b0;
-    --tch-border: #d9bfb7;
-    --tch-accent: navy;
-    --tch-accent-hover: red;
-    --tch-name: #117743;
-    --tch-highlight: #f0c0b0;
-    --tch-highlight-border: #d99f91;
-    --tch-greentext: #789922;
-    --tch-pinktext: #ff3155;
-    --tch-redtext: #cc1105;
-    --tch-code-bg: #f0e0d6;
-    --tch-code-text: #500;
-    --tch-btn-border: #d99f91;
+    --tch-bg: #ffe;                                   /* --background */
+    --tch-bg-image: url("backgrounds/yotsuba.png");   /* --background-url-string */
+    --tch-bg-pos: top center;
+    --tch-bg-repeat: repeat-x;
+    --tch-text: maroon;                               /* --font-color */
+    --tch-text-2: rgb(80, 0, 0);                      /* --font-secondary */
+    --tch-panel: #f0e0d6;                             /* --post-background */
+    --tch-panel-2: #f0e0d6;                           /* --post-background-opaque */
+    --tch-panel-3: #f0c0b0;                           /* --post-highlight */
+    --tch-chat-bg: #f0e0d6;                           /* --post-background */
+    --tch-header: #ea8;                               /* --settings-header-color */
+    --tch-header-border: #9f2020;                     /* --post-block-border-color */
+    --tch-panel-shadow: none;                         /* --post-box-shadow */
+    --tch-border: #d9bfb7;                            /* --post-border */
+    --tch-accent: navy;                               /* --link */
+    --tch-accent-hover: red;                          /* --link-hover */
+    --tch-name: #117743;                              /* --name-color */
+    --tch-highlight: #f0c0b0;                         /* --post-highlight */
+    --tch-highlight-border: #d99f91;                  /* --post-highlight-border */
+    --tch-greentext: #789922;                         /* --greentext */
+    --tch-pinktext: #ff3155;                          /* --pinktext */
+    --tch-redtext: #cc1105;                           /* --subject-font-color */
+    --tch-code-bg: #f0c0b0;
+    --tch-code-text: maroon;
+    --tch-btn-border: #d99f91;                        /* --catalog-cell-border */
     --tch-heading: #ea8;
-    --tch-primary: #cc1105;
+    --tch-primary: #ff9595;                           /* --post-block-background-color */
     --tch-queue: #f0e0d6;
-    --tch-queue-active: linear-gradient(#f0c0b0, #ea8);
-    --tch-font: arial, helvetica, sans-serif;
+    --tch-queue-active: linear-gradient(#f0c0b0, #f0c0b0);  /* --post-op-highlight */
+    --tch-font: arial, helvetica, sans-serif;         /* --font-stack */
     color-scheme: light;
 }
 
 html[data-tch-theme="tomorrow"] {
     --tch-bg: #1d1f21;
     --tch-bg-image: none;
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
     --tch-text: #c5c8c6;
     --tch-text-2: #969997;
     --tch-panel: #282a2e;
-    --tch-panel-2: #1d1f21;
+    --tch-panel-2: #282a2e;
     --tch-panel-3: #373b41;
-    --tch-border: #3a3d42;
+    --tch-chat-bg: #282a2e;
+    --tch-header: #3c3c3c;
+    --tch-header-border: #535353;
+    --tch-panel-shadow: none;
+    --tch-border: #333;
     --tch-accent: #81a2be;
     --tch-accent-hover: #5f89ac;
-    --tch-name: #b294bb;
-    --tch-highlight: #2a2d33;
-    --tch-highlight-border: #81a2be;
+    --tch-name: #c5c8c6;
+    --tch-highlight: #1d1d21;
+    --tch-highlight-border: #111;
     --tch-greentext: #b5bd68;
     --tch-pinktext: #ff718a;
     --tch-redtext: #cc6666;
-    --tch-code-bg: #111;
+    --tch-code-bg: #1d1d21;
     --tch-code-text: #c5c8c6;
-    --tch-btn-border: #535353;
+    --tch-btn-border: #969997;
     --tch-heading: #3c3c3c;
-    --tch-primary: #5f89ac;
+    --tch-primary: #000;
     --tch-queue: #282a2e;
-    --tch-queue-active: linear-gradient(#373b41, #4d5560);
+    --tch-queue-active: linear-gradient(#1d1d21, #1d1d21);
     --tch-font: arial, helvetica, sans-serif;
     color-scheme: dark;
 }
@@ -105,55 +126,67 @@ html[data-tch-theme="tomorrow"] {
 html[data-tch-theme="photon"] {
     --tch-bg: #eee;
     --tch-bg-image: none;
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
     --tch-text: #333;
-    --tch-text-2: #555;
+    --tch-text-2: #444;
     --tch-panel: #ddd;
-    --tch-panel-2: #fff;
+    --tch-panel-2: #ddd;
     --tch-panel-3: #ccc;
-    --tch-border: #bbb;
-    --tch-accent: #c44d00;
+    --tch-chat-bg: #ddd;
+    --tch-header: #aaa;
+    --tch-header-border: #dd7224;
+    --tch-panel-shadow: none;
+    --tch-border: #ccc;
+    --tch-accent: #f60;
     --tch-accent-hover: #f30;
     --tch-name: #004a99;
-    --tch-highlight: #d4d4d4;
-    --tch-highlight-border: #dd7224;
-    --tch-greentext: #4f6b00;
-    --tch-pinktext: #e0204a;
+    --tch-highlight: #ccc;
+    --tch-highlight-border: #bbb;
+    --tch-greentext: #789922;
+    --tch-pinktext: #ff375a;
     --tch-redtext: #c00;
-    --tch-code-bg: #ddd;
+    --tch-code-bg: #ccc;
     --tch-code-text: #111;
     --tch-btn-border: #bbb;
     --tch-heading: #aaa;
-    --tch-primary: #f60;
+    --tch-primary: hsl(0, 0%, 58.4%);
     --tch-queue: #ddd;
-    --tch-queue-active: linear-gradient(#ccc, #f9b27a);
+    --tch-queue-active: linear-gradient(#ccc, #ccc);
     --tch-font: arial, helvetica, sans-serif;
     color-scheme: light;
 }
 
 html[data-tch-theme="cafe"] {
     --tch-bg: #ebe5b5;
-    --tch-bg-image: none;
+    --tch-bg-image: url("backgrounds/cafe.jpg");
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
     --tch-text: #161616;
     --tch-text-2: #2b2b2b;
-    --tch-panel: #c1cca6;
-    --tch-panel-2: #f4f0d4;
-    --tch-panel-3: #b1c093;
-    --tch-border: #65ab6b;
-    --tch-accent: #000;
+    --tch-panel: rgba(149, 177, 149, 0.5);            /* --post-background (transparente: o fundo aparece) */
+    --tch-panel-2: #c1cca6;                           /* --post-background-opaque */
+    --tch-panel-3: rgba(149, 177, 149, 0.8);
+    --tch-chat-bg: rgba(149, 177, 149, 0.5);
+    --tch-header: #65ab6b;                            /* --settings-header-color */
+    --tch-header-border: #c1cca6;                     /* --post-block-border-color */
+    --tch-panel-shadow: 0 1px #d2d8bb, 0 0 5px rgba(0, 0, 0, 0.125);
+    --tch-border: #65ab6b;                            /* --separator / --catalog-cell-border */
+    --tch-accent: black;
     --tch-accent-hover: red;
     --tch-name: #ce306a;
-    --tch-highlight: #d8e0c2;
+    --tch-highlight: #c1cca6;                         /* --post-op-highlight */
     --tch-highlight-border: #65ab6b;
-    --tch-greentext: #4f6b00;
-    --tch-pinktext: #d0103a;
+    --tch-greentext: #789922;
+    --tch-pinktext: #ff3155;
     --tch-redtext: #cc1105;
     --tch-code-bg: #c1cca6;
     --tch-code-text: #161616;
     --tch-btn-border: #65ab6b;
     --tch-heading: #65ab6b;
     --tch-primary: #65ab6b;
-    --tch-queue: #c1cca6;
-    --tch-queue-active: linear-gradient(#b1c093, #65ab6b);
+    --tch-queue: rgba(149, 177, 149, 0.5);
+    --tch-queue-active: linear-gradient(#c1cca6, #c1cca6);
     --tch-font: sans-serif;
     color-scheme: light;
 }
@@ -161,49 +194,59 @@ html[data-tch-theme="cafe"] {
 html[data-tch-theme="vhs"],
 html[data-tch-theme="vhs-glitchless"] {
     --tch-bg: #1a1a1a;
-    --tch-bg-image: none;
+    --tch-bg-image: url("backgrounds/vhs.png");
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
     --tch-text: #a0a0a0;
-    --tch-text-2: #8a8a8a;
+    --tch-text-2: #777777;
     --tch-panel: #202020;
-    --tch-panel-2: #111;
+    --tch-panel-2: #202020;
     --tch-panel-3: #2a2a2a;
-    --tch-border: #3a3a3a;
-    --tch-accent: #fff;
+    --tch-chat-bg: #202020;
+    --tch-header: #3c3c3c;
+    --tch-header-border: #535353;
+    --tch-panel-shadow: none;
+    --tch-border: #101010;
+    --tch-accent: white;
     --tch-accent-hover: #a0a0a0;
     --tch-name: #c5c8c6;
     --tch-highlight: #111;
-    --tch-highlight-border: #777;
+    --tch-highlight-border: #111;
     --tch-greentext: #b5bd68;
     --tch-pinktext: #ff718a;
     --tch-redtext: #cc6666;
     --tch-code-bg: #111;
     --tch-code-text: #c5c8c6;
-    --tch-btn-border: #535353;
+    --tch-btn-border: #777777;
     --tch-heading: #3c3c3c;
-    --tch-primary: #535353;
+    --tch-primary: #000;
     --tch-queue: #202020;
-    --tch-queue-active: linear-gradient(#2a2a2a, #444);
+    --tch-queue-active: linear-gradient(#111, #111);
     --tch-font: "trebuchet ms", Tahoma, Verdana, Arial, sans-serif;
     color-scheme: dark;
 }
 
-/* VHS: linhas de varredura animadas por cima da pagina (o "Glitchless" nao tem) */
+/* VHS: a mesma textura de "chuvisco" animada do tchan.lol, por cima da pagina
+   (o "Glitchless" nao tem) */
 html[data-tch-theme="vhs"] body::before,
 html[data-tch-theme="vhs"] body::after {
     content: "";
+    display: block;
     position: fixed;
     top: 0;
     width: calc(100% + 32px);
     height: calc(100% + 32px);
-    background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px);
-    pointer-events: none;
+    background-image: url("backgrounds/vhsglitch.png");
+    background-position: 0 0;
+    background-repeat: repeat;
     z-index: 10000000;
-    opacity: 0.6;
+    pointer-events: none;
+    opacity: 0.75;
 }
 html[data-tch-theme="vhs"] body::before { left: 0; animation: tch-scan-left 2s linear infinite; }
-html[data-tch-theme="vhs"] body::after { left: -32px; opacity: 0.35; animation: tch-scan-right 0.4s linear infinite; }
-@keyframes tch-scan-left { to { transform: translate(-32px, -32px); } }
-@keyframes tch-scan-right { to { transform: translate(32px, -32px); } }
+html[data-tch-theme="vhs"] body::after { left: -32px; animation: tch-scan-right 0.4s linear infinite; }
+@keyframes tch-scan-left { 0% { transform: translate(0, 0); } 100% { transform: translate(-32px, -32px); } }
+@keyframes tch-scan-right { 0% { transform: translate(0, 0); } 100% { transform: translate(32px, -32px); } }
 @media (prefers-reduced-motion: reduce) {
     html[data-tch-theme="vhs"] body::before,
     html[data-tch-theme="vhs"] body::after { animation: none; }
@@ -212,7 +255,7 @@ html[data-tch-theme="vhs"] body::after { left: -32px; opacity: 0.35; animation: 
 /* ===================== Pagina ===================== */
 
 body {
-    background: var(--tch-bg) var(--tch-bg-image) var(--tch-bg-repeat, repeat);
+    background: var(--tch-bg) var(--tch-bg-image) var(--tch-bg-pos, 0 0) var(--tch-bg-repeat, repeat);
     color: var(--tch-text);
     font-family: var(--tch-font);
 }
@@ -255,8 +298,8 @@ footer { display: none; }
 .navbar-inverse .navbar-toggle .icon-bar { background-color: var(--tch-text); }
 
 /* Caixas, menus, janelas */
-.userlist,
-.dropdown-menu { background-color: var(--tch-panel); }
+.userlist { background-color: var(--tch-panel); }
+.dropdown-menu { background-color: var(--tch-panel-2); }
 .dropdown-menu > li > a { color: var(--tch-text); }
 .dropdown-menu > li > a:hover,
 .dropdown-menu > li > a:focus { background: var(--tch-panel-3); color: var(--tch-accent-hover); }
@@ -264,21 +307,32 @@ footer { display: none; }
 .userlist_item { color: var(--tch-text); }
 
 #userlist,
-#chatheader,
-#messagebuffer,
-#videowrap-header,
-#plmeta { border: 2px groove var(--tch-border); }
+#messagebuffer { border: 2px groove var(--tch-border); box-shadow: var(--tch-panel-shadow); }
 
+/* Barras de titulo (como os cabecalhos do tchan.lol) */
 #chatheader,
 #videowrap-header,
-#plmeta { background: var(--tch-panel); color: var(--tch-text); }
+#plmeta {
+    background: var(--tch-header);
+    color: var(--tch-text);
+    border: 2px groove var(--tch-header-border);
+}
 
 #userlist { background: var(--tch-panel); }
 
 .messagebuffer,
 #messagebuffer {
-    background-color: var(--tch-bg);
+    background-color: var(--tch-chat-bg);
     color: var(--tch-text);
+}
+
+/* Avisos do canal (MOTD) e caixas do Bootstrap */
+.well,
+#motd {
+    background-color: var(--tch-well, var(--tch-panel));
+    border: 1px solid var(--tch-well-border, var(--tch-border));
+    color: var(--tch-text);
+    box-shadow: var(--tch-panel-shadow);
 }
 
 .modal-content,
@@ -289,13 +343,8 @@ footer { display: none; }
     color: var(--tch-text);
     border-color: var(--tch-border);
 }
+.modal-header { background: var(--tch-header); }
 .close { color: var(--tch-text); text-shadow: none; opacity: 0.7; }
-
-.well {
-    background-color: var(--tch-panel-2);
-    border: 1px solid var(--tch-btn-border);
-    color: var(--tch-text);
-}
 
 .nav-tabs { border-bottom-color: var(--tch-border); }
 .nav-tabs > li > a { color: var(--tch-accent); }
@@ -303,14 +352,14 @@ footer { display: none; }
 .nav-tabs > li.active > a,
 .nav-tabs > li.active > a:hover,
 .nav-tabs > li.active > a:focus {
-    background: var(--tch-panel);
+    background: var(--tch-panel-2);
     color: var(--tch-text);
     border-color: var(--tch-border);
     border-bottom-color: transparent;
 }
 
-.pm-panel > .panel-body > .pm-buffer { background-color: var(--tch-panel-2); color: var(--tch-text); }
-.panel { background: var(--tch-panel); border-color: var(--tch-border); color: var(--tch-text); }
+.pm-panel > .panel-body > .pm-buffer { background-color: var(--tch-chat-bg); color: var(--tch-text); }
+.panel { background: var(--tch-panel-2); border-color: var(--tch-border); color: var(--tch-text); }
 .panel-default > .panel-heading { background-color: var(--tch-heading); color: var(--tch-text); border-color: var(--tch-border); }
 .panel-primary > .panel-heading { background-color: var(--tch-primary); }
 
