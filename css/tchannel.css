@@ -238,8 +238,10 @@ footer { display: none; }
     text-shadow: 0 0 5px color-mix(in srgb, var(--tch-accent) 30%, transparent);
 }
 .navbar-inverse .navbar-nav > li > a,
-.navbar-inverse .navbar-text { color: var(--tch-accent); }
+.navbar-inverse .navbar-text,
+.navbar-inverse .navbar-link { color: var(--tch-accent); text-shadow: none; }
 .navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-link:hover,
 .navbar-inverse .navbar-brand:hover { color: var(--tch-accent-hover); }
 .navbar-inverse .navbar-nav > .open > a,
 .navbar-inverse .navbar-nav > .open > a:hover,
@@ -426,14 +428,19 @@ html.tch-custom-height body:not(.chatOnly) #userlist { height: var(--tch-chat-he
 
 /* Largura do chat e lado (so com chat e video lado a lado, telas >= 992px) */
 /* (nao mexe no modo "Chat Only" do CyTube, body.chatOnly) */
+/* (as tres linhas acompanham: chat/video, botoes, enquete/fila de videos) */
 @media (min-width: 992px) {
     html.tch-custom-width body:not(.chatOnly) #chatwrap,
-    html.tch-custom-width body:not(.chatOnly) #leftcontrols { width: var(--tch-chat-width) !important; }
+    html.tch-custom-width body:not(.chatOnly) #leftcontrols,
+    html.tch-custom-width body:not(.chatOnly) #leftpane { width: var(--tch-chat-width) !important; }
     html.tch-custom-width body:not(.chatOnly) #videowrap,
-    html.tch-custom-width body:not(.chatOnly) #rightcontrols { width: calc(100% - var(--tch-chat-width)) !important; }
+    html.tch-custom-width body:not(.chatOnly) #rightcontrols,
+    html.tch-custom-width body:not(.chatOnly) #rightpane { width: calc(100% - var(--tch-chat-width)) !important; }
 
     html.tch-chat-right body:not(.chatOnly) #main,
-    html.tch-chat-right body:not(.chatOnly) #controlsrow { display: flex; flex-direction: row-reverse; }
+    html.tch-chat-right body:not(.chatOnly) #controlsrow,
+    html.tch-chat-right body:not(.chatOnly) #playlistrow { display: flex; flex-direction: row-reverse; }
     html.tch-chat-right body:not(.chatOnly) #main::before, html.tch-chat-right body:not(.chatOnly) #main::after,
-    html.tch-chat-right body:not(.chatOnly) #controlsrow::before, html.tch-chat-right body:not(.chatOnly) #controlsrow::after { display: none; }
+    html.tch-chat-right body:not(.chatOnly) #controlsrow::before, html.tch-chat-right body:not(.chatOnly) #controlsrow::after,
+    html.tch-chat-right body:not(.chatOnly) #playlistrow::before, html.tch-chat-right body:not(.chatOnly) #playlistrow::after { display: none; }
 }
