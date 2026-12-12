@@ -1,0 +1,439 @@
+/* css/tchannel.css
+ *
+ * Estilo do canal. Carregado pelo CSS do canal no CyTube com:
+ *   @import url("https://cdn.jsdelivr.net/gh/kilosCytube/tchannel@<COMMIT>/css/tchannel.css");
+ * Assim funciona mesmo para quem nao permite o JavaScript do canal
+ * (essas pessoas ficam sempre com o tema Chika).
+ *
+ * Todas as cores vem das variaveis --tch-*. O tema Chika e o padrao; os outros
+ * (os mesmos do tchan.lol) so trocam as variaveis. O menu de configuracoes
+ * (src/modules/settings.js) escolhe o tema com <html data-tch-theme="...">.
+ *
+ * Imagens de fundo passam pelo wsrv.nl ou sao feitas em CSS puro: quem assiste
+ * nunca carrega nada direto de outro site.
+ */
+
+/* ===================== Temas ===================== */
+
+:root,
+html[data-tch-theme="chika"] {
+    --tch-bg: #140e10;
+    --tch-bg-image: url("https://wsrv.nl/?url=https%3A%2F%2Ffiles.horriblecodes.org%2FIz0mE0Fu.png&n=-1");
+    --tch-bg-repeat: repeat;
+    --tch-text: hsl(342, 30%, 71%);
+    --tch-text-2: hsl(342, 15%, 55%);
+    --tch-panel: #241c1e;
+    --tch-panel-2: #1e1415;
+    --tch-panel-3: #2b1d1f;
+    --tch-border: #582d3d;
+    --tch-accent: palevioletred;
+    --tch-accent-hover: #ffb3cc;
+    --tch-name: #ff7373;
+    --tch-highlight: #3a282f;
+    --tch-highlight-border: #aa00a9;
+    --tch-greentext: #57a773;
+    --tch-pinktext: #e5788f;
+    --tch-redtext: #d42617;
+    --tch-code-bg: #000;
+    --tch-code-text: hsl(342, 100%, 90%);
+    --tch-btn-border: #99719c;
+    --tch-heading: #623043;
+    --tch-primary: #ff6090;
+    --tch-queue: #120d0d;
+    --tch-queue-active: linear-gradient(#3a282f, #5a3c48, #7a5263, #a26e84);
+    --tch-font: Arial, sans-serif;
+    color-scheme: dark;
+}
+
+html[data-tch-theme="yotsuba"] {
+    --tch-bg: #ffe;
+    --tch-bg-image: linear-gradient(#fed6af, #ffe 200px);
+    --tch-bg-repeat: no-repeat;
+    --tch-text: maroon;
+    --tch-text-2: rgb(80, 0, 0);
+    --tch-panel: #f0e0d6;
+    --tch-panel-2: #fff;
+    --tch-panel-3: #f0c0b0;
+    --tch-border: #d9bfb7;
+    --tch-accent: navy;
+    --tch-accent-hover: red;
+    --tch-name: #117743;
+    --tch-highlight: #f0c0b0;
+    --tch-highlight-border: #d99f91;
+    --tch-greentext: #789922;
+    --tch-pinktext: #ff3155;
+    --tch-redtext: #cc1105;
+    --tch-code-bg: #f0e0d6;
+    --tch-code-text: #500;
+    --tch-btn-border: #d99f91;
+    --tch-heading: #ea8;
+    --tch-primary: #cc1105;
+    --tch-queue: #f0e0d6;
+    --tch-queue-active: linear-gradient(#f0c0b0, #ea8);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="tomorrow"] {
+    --tch-bg: #1d1f21;
+    --tch-bg-image: none;
+    --tch-text: #c5c8c6;
+    --tch-text-2: #969997;
+    --tch-panel: #282a2e;
+    --tch-panel-2: #1d1f21;
+    --tch-panel-3: #373b41;
+    --tch-border: #3a3d42;
+    --tch-accent: #81a2be;
+    --tch-accent-hover: #5f89ac;
+    --tch-name: #b294bb;
+    --tch-highlight: #2a2d33;
+    --tch-highlight-border: #81a2be;
+    --tch-greentext: #b5bd68;
+    --tch-pinktext: #ff718a;
+    --tch-redtext: #cc6666;
+    --tch-code-bg: #111;
+    --tch-code-text: #c5c8c6;
+    --tch-btn-border: #535353;
+    --tch-heading: #3c3c3c;
+    --tch-primary: #5f89ac;
+    --tch-queue: #282a2e;
+    --tch-queue-active: linear-gradient(#373b41, #4d5560);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: dark;
+}
+
+html[data-tch-theme="photon"] {
+    --tch-bg: #eee;
+    --tch-bg-image: none;
+    --tch-text: #333;
+    --tch-text-2: #555;
+    --tch-panel: #ddd;
+    --tch-panel-2: #fff;
+    --tch-panel-3: #ccc;
+    --tch-border: #bbb;
+    --tch-accent: #c44d00;
+    --tch-accent-hover: #f30;
+    --tch-name: #004a99;
+    --tch-highlight: #d4d4d4;
+    --tch-highlight-border: #dd7224;
+    --tch-greentext: #4f6b00;
+    --tch-pinktext: #e0204a;
+    --tch-redtext: #c00;
+    --tch-code-bg: #ddd;
+    --tch-code-text: #111;
+    --tch-btn-border: #bbb;
+    --tch-heading: #aaa;
+    --tch-primary: #f60;
+    --tch-queue: #ddd;
+    --tch-queue-active: linear-gradient(#ccc, #f9b27a);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="cafe"] {
+    --tch-bg: #ebe5b5;
+    --tch-bg-image: none;
+    --tch-text: #161616;
+    --tch-text-2: #2b2b2b;
+    --tch-panel: #c1cca6;
+    --tch-panel-2: #f4f0d4;
+    --tch-panel-3: #b1c093;
+    --tch-border: #65ab6b;
+    --tch-accent: #000;
+    --tch-accent-hover: red;
+    --tch-name: #ce306a;
+    --tch-highlight: #d8e0c2;
+    --tch-highlight-border: #65ab6b;
+    --tch-greentext: #4f6b00;
+    --tch-pinktext: #d0103a;
+    --tch-redtext: #cc1105;
+    --tch-code-bg: #c1cca6;
+    --tch-code-text: #161616;
+    --tch-btn-border: #65ab6b;
+    --tch-heading: #65ab6b;
+    --tch-primary: #65ab6b;
+    --tch-queue: #c1cca6;
+    --tch-queue-active: linear-gradient(#b1c093, #65ab6b);
+    --tch-font: sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="vhs"],
+html[data-tch-theme="vhs-glitchless"] {
+    --tch-bg: #1a1a1a;
+    --tch-bg-image: none;
+    --tch-text: #a0a0a0;
+    --tch-text-2: #8a8a8a;
+    --tch-panel: #202020;
+    --tch-panel-2: #111;
+    --tch-panel-3: #2a2a2a;
+    --tch-border: #3a3a3a;
+    --tch-accent: #fff;
+    --tch-accent-hover: #a0a0a0;
+    --tch-name: #c5c8c6;
+    --tch-highlight: #111;
+    --tch-highlight-border: #777;
+    --tch-greentext: #b5bd68;
+    --tch-pinktext: #ff718a;
+    --tch-redtext: #cc6666;
+    --tch-code-bg: #111;
+    --tch-code-text: #c5c8c6;
+    --tch-btn-border: #535353;
+    --tch-heading: #3c3c3c;
+    --tch-primary: #535353;
+    --tch-queue: #202020;
+    --tch-queue-active: linear-gradient(#2a2a2a, #444);
+    --tch-font: "trebuchet ms", Tahoma, Verdana, Arial, sans-serif;
+    color-scheme: dark;
+}
+
+/* VHS: linhas de varredura animadas por cima da pagina (o "Glitchless" nao tem) */
+html[data-tch-theme="vhs"] body::before,
+html[data-tch-theme="vhs"] body::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+    background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+    z-index: 10000000;
+    opacity: 0.6;
+}
+html[data-tch-theme="vhs"] body::before { left: 0; animation: tch-scan-left 2s linear infinite; }
+html[data-tch-theme="vhs"] body::after { left: -32px; opacity: 0.35; animation: tch-scan-right 0.4s linear infinite; }
+@keyframes tch-scan-left { to { transform: translate(-32px, -32px); } }
+@keyframes tch-scan-right { to { transform: translate(32px, -32px); } }
+@media (prefers-reduced-motion: reduce) {
+    html[data-tch-theme="vhs"] body::before,
+    html[data-tch-theme="vhs"] body::after { animation: none; }
+}
+
+/* ===================== Pagina ===================== */
+
+body {
+    background: var(--tch-bg) var(--tch-bg-image) var(--tch-bg-repeat, repeat);
+    color: var(--tch-text);
+    font-family: var(--tch-font);
+}
+
+a { color: var(--tch-accent); }
+a:hover, a:focus { color: var(--tch-accent-hover); }
+
+footer { display: none; }
+
+.channel-emote {
+    max-width: 110px;
+    max-height: 95px;
+}
+
+/* Navbar */
+.navbar-inverse {
+    background: var(--tch-panel-2) none;
+    border: 1px solid var(--tch-border);
+}
+.navbar-inverse .navbar-brand {
+    color: var(--tch-accent);
+    font-weight: bold;
+    text-shadow: 0 0 5px color-mix(in srgb, var(--tch-accent) 30%, transparent);
+}
+.navbar-inverse .navbar-nav > li > a,
+.navbar-inverse .navbar-text { color: var(--tch-accent); }
+.navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-brand:hover { color: var(--tch-accent-hover); }
+.navbar-inverse .navbar-nav > .open > a,
+.navbar-inverse .navbar-nav > .open > a:hover,
+.navbar-inverse .navbar-nav > .open > a:focus { background: var(--tch-panel-3); color: var(--tch-accent-hover); }
+.navbar-inverse .navbar-collapse,
+.navbar-inverse .navbar-form {
+    border-color: var(--tch-border);
+    background-color: var(--tch-bg);
+}
+.navbar-inverse .navbar-toggle { border-color: var(--tch-border); }
+.navbar-inverse .navbar-toggle .icon-bar { background-color: var(--tch-text); }
+
+/* Caixas, menus, janelas */
+.userlist,
+.dropdown-menu { background-color: var(--tch-panel); }
+.dropdown-menu > li > a { color: var(--tch-text); }
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus { background: var(--tch-panel-3); color: var(--tch-accent-hover); }
+.userlist_owner { color: var(--tch-accent) !important; }
+.userlist_item { color: var(--tch-text); }
+
+#userlist,
+#chatheader,
+#messagebuffer,
+#videowrap-header,
+#plmeta { border: 2px groove var(--tch-border); }
+
+#chatheader,
+#videowrap-header,
+#plmeta { background: var(--tch-panel); color: var(--tch-text); }
+
+#userlist { background: var(--tch-panel); }
+
+.messagebuffer,
+#messagebuffer {
+    background-color: var(--tch-bg);
+    color: var(--tch-text);
+}
+
+.modal-content,
+.modal-body,
+.modal-header,
+.modal-footer {
+    background: var(--tch-panel-2);
+    color: var(--tch-text);
+    border-color: var(--tch-border);
+}
+.close { color: var(--tch-text); text-shadow: none; opacity: 0.7; }
+
+.well {
+    background-color: var(--tch-panel-2);
+    border: 1px solid var(--tch-btn-border);
+    color: var(--tch-text);
+}
+
+.nav-tabs { border-bottom-color: var(--tch-border); }
+.nav-tabs > li > a { color: var(--tch-accent); }
+.nav-tabs > li > a:hover { background: var(--tch-panel-3); border-color: var(--tch-border); }
+.nav-tabs > li.active > a,
+.nav-tabs > li.active > a:hover,
+.nav-tabs > li.active > a:focus {
+    background: var(--tch-panel);
+    color: var(--tch-text);
+    border-color: var(--tch-border);
+    border-bottom-color: transparent;
+}
+
+.pm-panel > .panel-body > .pm-buffer { background-color: var(--tch-panel-2); color: var(--tch-text); }
+.panel { background: var(--tch-panel); border-color: var(--tch-border); color: var(--tch-text); }
+.panel-default > .panel-heading { background-color: var(--tch-heading); color: var(--tch-text); border-color: var(--tch-border); }
+.panel-primary > .panel-heading { background-color: var(--tch-primary); }
+
+/* Formularios */
+input.form-control[type="text"],
+input.form-control[type="password"],
+input.form-control[type="email"],
+textarea.form-control,
+select.form-control {
+    border-color: var(--tch-border);
+    background-color: var(--tch-panel-2) !important;
+    color: var(--tch-text) !important;
+}
+.form-control::placeholder { color: var(--tch-text-2); opacity: 1; }
+
+/* Caixa do chat (vira <textarea> pelo uiTweaks): sem alca de redimensionar,
+   cresce ate 120px e depois rola */
+#chatline {
+    resize: none;
+    min-height: 34px;
+    max-height: 120px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    border: 1px solid var(--tch-border);
+}
+
+/* Botoes */
+.btn,
+.btn-default {
+    background: var(--tch-panel-2) none;
+    color: var(--tch-text);
+    border: 1px solid var(--tch-btn-border);
+    text-shadow: none;
+}
+.btn:hover,
+.btn:focus,
+.btn-default:hover,
+.btn-default:focus,
+.btn.active {
+    background: var(--tch-panel-3) none;
+    color: var(--tch-accent-hover);
+}
+
+/* Fila de videos */
+.queue_entry { background-color: var(--tch-queue); color: var(--tch-text); }
+.queue_active { background: var(--tch-queue-active) no-repeat; }
+.queue_active.queue_temp { background-color: var(--tch-highlight); }
+.videolist > li:first-child,
+#queue > li:last-child,
+.queue_sortable li { border: 2px groove var(--tch-border); }
+
+/* ===================== Texto do chat ===================== */
+
+b, strong { color: var(--tch-name); }
+#messagebuffer .username { color: var(--tch-name); }
+#messagebuffer .timestamp { color: var(--tch-text-2); }
+
+.redtext { color: var(--tch-redtext); }
+.greentext { color: var(--tch-greentext); }
+.pinktext { color: var(--tch-pinktext); }
+.boldtext { font-weight: bold; }
+
+.codeblock {
+    font-family: monospace;
+    background-color: var(--tch-code-bg);
+    color: var(--tch-code-text);
+    padding: 1px 3px;
+    border-radius: 4px;
+    border: 1px solid var(--tch-border);
+}
+
+.rainbowtext {
+    background: linear-gradient(to right, #ff0000, #ffa600, #fff500, #06ff00, #00c9ff, #2300ff, #ff00fa, #ff0000);
+    background-size: 200% auto;
+    color: #000;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 11pt;
+    animation: heading 1s linear infinite;
+}
+@keyframes heading { to { background-position: 200% center; } }
+
+.nick-highlight {
+    background-color: var(--tch-highlight);
+    border: 1px solid var(--tch-highlight-border);
+}
+
+/* Respostas, imagens, spoilers etc. tem o estilo nos proprios modulos JS
+   (src/modules/*.js), usando as mesmas variaveis --tch-* deste arquivo. */
+
+/* ===================== Opcoes do menu de configuracoes ===================== */
+
+/* Fotos de perfil ao lado das mensagens */
+.tch-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    vertical-align: middle;
+    margin-right: 4px;
+    border: 1px solid var(--tch-border);
+}
+
+/* Esconder horario */
+html.tch-no-timestamps #messagebuffer .timestamp { display: none; }
+
+/* Tamanho do texto do chat */
+html.tch-custom-font #messagebuffer { font-size: var(--tch-chat-font); }
+
+/* Altura do chat (o CyTube ajusta pela altura do video; aqui a pessoa escolhe) */
+html.tch-custom-height body:not(.chatOnly) #messagebuffer,
+html.tch-custom-height body:not(.chatOnly) #userlist { height: var(--tch-chat-height) !important; }
+
+/* Largura do chat e lado (so com chat e video lado a lado, telas >= 992px) */
+/* (nao mexe no modo "Chat Only" do CyTube, body.chatOnly) */
+@media (min-width: 992px) {
+    html.tch-custom-width body:not(.chatOnly) #chatwrap,
+    html.tch-custom-width body:not(.chatOnly) #leftcontrols { width: var(--tch-chat-width) !important; }
+    html.tch-custom-width body:not(.chatOnly) #videowrap,
+    html.tch-custom-width body:not(.chatOnly) #rightcontrols { width: calc(100% - var(--tch-chat-width)) !important; }
+
+    html.tch-chat-right body:not(.chatOnly) #main,
+    html.tch-chat-right body:not(.chatOnly) #controlsrow { display: flex; flex-direction: row-reverse; }
+    html.tch-chat-right body:not(.chatOnly) #main::before, html.tch-chat-right body:not(.chatOnly) #main::after,
+    html.tch-chat-right body:not(.chatOnly) #controlsrow::before, html.tch-chat-right body:not(.chatOnly) #controlsrow::after { display: none; }
+}

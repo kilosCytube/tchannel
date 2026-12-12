@@ -8,6 +8,9 @@ import ChatReply from "./modules/chatReply.js";
 import ChatExtras from "./modules/chatExtras.js";
 import ProfileImages from "./modules/profileImages.js";
 import DriveLinks from "./modules/driveLinks.js";
+import Settings, { applyEarly } from "./modules/settings.js";
+
+applyEarly(); // tema e tamanhos escolhidos no menu, antes de a pagina terminar de montar
 
 window.TChannel = {
     initialized: false,
@@ -30,6 +33,7 @@ window.TChannel = {
         ChatEmbeds.init();
         ChatExtras.init();     // Nao lidas, spoilers, clicar no nome (depois do Reply: ve os destaques)
         ProfileImages.init();  // Fotos de perfil via proxy (protege o IP)
+        Settings.init();       // Engrenagem ao lado de "Emote List" (depois do ProfileImages: usa as fotos ja protegidas)
     }
 };
 
