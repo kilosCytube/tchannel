@@ -38,6 +38,7 @@ html[data-tch-theme="chika"] {
     --tch-border: #582d3d;
     --tch-accent: palevioletred;
     --tch-accent-hover: #ffb3cc;
+    --tch-control: palevioletred;   /* sliders e caixas de marcar */
     --tch-name: #ff7373;
     --tch-highlight: #3a282f;
     --tch-highlight-border: #aa00a9;
@@ -72,6 +73,7 @@ html[data-tch-theme="yotsuba"] {
     --tch-border: #d9bfb7;                            /* --post-border */
     --tch-accent: navy;                               /* --link */
     --tch-accent-hover: red;                          /* --link-hover */
+    --tch-control: #9f2020;
     --tch-name: #117743;                              /* --name-color */
     --tch-highlight: #f0c0b0;                         /* --post-highlight */
     --tch-highlight-border: #d99f91;                  /* --post-highlight-border */
@@ -106,6 +108,7 @@ html[data-tch-theme="tomorrow"] {
     --tch-border: #333;
     --tch-accent: #81a2be;
     --tch-accent-hover: #5f89ac;
+    --tch-control: #81a2be;
     --tch-name: #c5c8c6;
     --tch-highlight: #1d1d21;
     --tch-highlight-border: #111;
@@ -140,6 +143,7 @@ html[data-tch-theme="photon"] {
     --tch-border: #ccc;
     --tch-accent: #f60;
     --tch-accent-hover: #f30;
+    --tch-control: #f60;
     --tch-name: #004a99;
     --tch-highlight: #ccc;
     --tch-highlight-border: #bbb;
@@ -174,6 +178,7 @@ html[data-tch-theme="cafe"] {
     --tch-border: #65ab6b;                            /* --separator / --catalog-cell-border */
     --tch-accent: black;
     --tch-accent-hover: red;
+    --tch-control: #65ab6b;
     --tch-name: #ce306a;
     --tch-highlight: #c1cca6;                         /* --post-op-highlight */
     --tch-highlight-border: #65ab6b;
@@ -209,6 +214,7 @@ html[data-tch-theme="vhs-glitchless"] {
     --tch-border: #101010;
     --tch-accent: white;
     --tch-accent-hover: #a0a0a0;
+    --tch-control: #a0a0a0;
     --tch-name: #c5c8c6;
     --tch-highlight: #111;
     --tch-highlight-border: #111;
@@ -283,12 +289,16 @@ footer { display: none; }
 .navbar-inverse .navbar-nav > li > a,
 .navbar-inverse .navbar-text,
 .navbar-inverse .navbar-link { color: var(--tch-accent); text-shadow: none; }
-.navbar-inverse .navbar-nav > li > a:hover,
 .navbar-inverse .navbar-link:hover,
-.navbar-inverse .navbar-brand:hover { color: var(--tch-accent-hover); }
+.navbar-inverse .navbar-brand:hover,
+.navbar-inverse .navbar-brand:focus { color: var(--tch-accent-hover); }
+/* O slate.css pinta os itens de preto ao passar o mouse; aqui cada tema usa as proprias cores */
+.navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-nav > li > a:focus,
+.navbar-inverse .navbar-nav > .active > a,
 .navbar-inverse .navbar-nav > .open > a,
 .navbar-inverse .navbar-nav > .open > a:hover,
-.navbar-inverse .navbar-nav > .open > a:focus { background: var(--tch-panel-3); color: var(--tch-accent-hover); }
+.navbar-inverse .navbar-nav > .open > a:focus { background: var(--tch-panel-3) none; color: var(--tch-accent-hover); }
 .navbar-inverse .navbar-collapse,
 .navbar-inverse .navbar-form {
     border-color: var(--tch-border);
@@ -348,7 +358,13 @@ footer { display: none; }
 
 .nav-tabs { border-bottom-color: var(--tch-border); }
 .nav-tabs > li > a { color: var(--tch-accent); }
-.nav-tabs > li > a:hover { background: var(--tch-panel-3); border-color: var(--tch-border); }
+.nav > li > a:hover,
+.nav > li > a:focus,
+.nav-pills > li > a:hover { background: var(--tch-panel-3) none; color: var(--tch-accent-hover); }
+.nav-tabs > li > a:hover { background: var(--tch-panel-3) none; border-color: var(--tch-border); }
+.nav-pills > li.active > a,
+.nav-pills > li.active > a:hover,
+.nav-pills > li.active > a:focus { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-btn-border); }
 .nav-tabs > li.active > a,
 .nav-tabs > li.active > a:hover,
 .nav-tabs > li.active > a:focus {
@@ -395,13 +411,33 @@ select.form-control {
     border: 1px solid var(--tch-btn-border);
     text-shadow: none;
 }
+/* Mouse em cima / apertado: fundo um pouco mais forte, texto continua legivel
+   (o slate.css usa um degrade preto aqui) */
 .btn:hover,
 .btn:focus,
 .btn-default:hover,
 .btn-default:focus,
-.btn.active {
+.btn:active,
+.btn.active,
+.btn-default:active,
+.btn-default.active,
+.open > .dropdown-toggle.btn-default {
     background: var(--tch-panel-3) none;
-    color: var(--tch-accent-hover);
+    color: var(--tch-text);
+    border-color: var(--tch-control);
+    text-shadow: none;
+}
+.btn:active,
+.btn.active,
+.btn-default:active,
+.btn-default.active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2); }
+
+/* Rotulo ao lado de campos (ex.: "Guest login") */
+.input-group-addon {
+    background: var(--tch-header) none;
+    color: var(--tch-text);
+    border-color: var(--tch-border);
+    text-shadow: none;
 }
 
 /* Fila de videos */
