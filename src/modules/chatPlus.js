@@ -275,9 +275,52 @@ export function showCooldown(ms) {
     cooldownTimer = setInterval(tick, 250);
 }
 
+// ---------- nome de volta depois de linhas escondidas ----------
+// O CyTube so escreve o nome na primeira de varias mensagens seguidas da mesma
+// pessoa. Se essa primeira linha some (+1 da pausa, correcao de edicao, .pausar-fim)
+// ou vira a linha cinza "Fulano pediu uma pausa.", as seguintes ficavam sem nome e
+// sem foto. Aqui a primeira linha visivel de cada sequencia ganha o nome de volta.
+
+const HIDDEN_LINE = ".tch-pause-dup, .tch-pause-end, .tch-edit-source";
+
+function nameShown(line) {
+    const strong = line.querySelector(".username");
+    if (!strong) return false;
+    const holder = strong.parentNode === line ? strong : strong.parentNode;
+    return holder.style.display !== "none";
+}
+
+export function fillNames() {
+    const buf = document.getElementById("messagebuffer");
+    if (!buf) return;
+    let prev = null; // dono da ultima linha visivel com nome
+    for (const line of buf.children) {
+        if (line.matches(HIDDEN_LINE) || line.style.display === "none") continue;
+        const user = line.dataset.msgUser;
+        if (!user || line.classList.contains("tch-pause-line") || isServerWhisper(line)) { prev = null; continue; }
+        if (nameShown(line)) { prev = user; continue; }
+        if (user !== prev && !line.querySelector(".tch-name-fill")) {
+            const strong = el("strong", { className: "username", textContent: user + ": " });
+            const holder = el("span", { className: "tch-name-fill" }, [strong]);
+            const ts = line.querySelector(":scope > .timestamp");
+            if (ts) ts.insertAdjacentElement("afterend", holder); else line.insertBefore(holder, line.firstChild);
+            // avisa quem coloca a foto de perfil (settings.js)
+            document.dispatchEvent(new CustomEvent("tch-name-filled", { detail: line }));
+        }
+        prev = user;
+    }
+}
+
+let fillTimer = null;
+function scheduleFill() {
+    clearTimeout(fillTimer);
+    fillTimer = setTimeout(fillNames, 30);
+}
+
 // ---------- ligar ----------
 
 function processLine(node) {
+    scheduleFill();
     if (handleEditLine(node)) return;
     addEditButton(node);
     collapseLong(node);

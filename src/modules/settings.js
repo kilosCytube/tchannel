@@ -534,6 +534,8 @@ function init() {
     injectStyle("tch-settings-css", styles);
     addButton();
     watchChatLines(addAvatar);
+    // chatPlus.js devolve o nome a linhas que ficaram sem ele: elas tambem ganham a foto
+    document.addEventListener("tch-name-filled", ev => { if (ev.detail) addAvatar(ev.detail); });
     watchProfiles();
     onSettingsChange(apply);
     apply(getSettings());
