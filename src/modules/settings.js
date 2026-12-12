@@ -33,12 +33,17 @@ const styles = `
 #tch-settings .tch-set-row > span:first-child { flex: 0 0 104px; }
 #tch-settings select { flex: 1; height: 26px; padding: 2px 4px; border-radius: 3px;
     background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d); }
-#tch-settings input[type=range] { flex: 1; min-width: 0; accent-color: var(--tch-accent, palevioletred); }
+#tch-settings input[type=range] { flex: 1; min-width: 0; cursor: pointer; }
+#tch-settings input[type=range],
+#tch-settings input[type=checkbox] { accent-color: var(--tch-control, var(--tch-accent, palevioletred)); }
 #tch-settings .tch-set-val { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--tch-text-2, #999); }
 #tch-settings .tch-set-auto, #tch-settings .tch-set-reset {
     background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d);
     border-radius: 3px; padding: 1px 6px; font-size: 11px; cursor: pointer;
 }
+#tch-settings .tch-set-auto:not(:disabled):hover,
+#tch-settings .tch-set-reset:hover { background: var(--tch-panel-3, #2b1d1f); border-color: var(--tch-control, var(--tch-accent, #999)); }
+#tch-settings .tch-set-close:hover { color: var(--tch-accent-hover, #fff); }
 #tch-settings .tch-set-auto:disabled { opacity: 0.4; cursor: default; }
 #tch-settings .tch-set-note { font-size: 11px; color: var(--tch-text-2, #999); margin: 2px 0 0; }
 #tch-settings .tch-set-foot { margin-top: 10px; text-align: right; }
