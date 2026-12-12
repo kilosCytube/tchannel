@@ -1,6 +1,7 @@
 // src/modules/imageUploader.js
 //
-// Colar uma imagem no chat (Ctrl+V) envia a imagem e coloca ".embed <link>" na caixa.
+// Colar (Ctrl+V) ou arrastar ate 3 imagens para o chat envia as imagens e
+// coloca ".embed <link>" de cada uma na caixa de texto.
 //
 // O envio passa pelo proxy do canal (proxy/worker.js, um Cloudflare Worker),
 // porque os navegadores nao conseguem enviar direto aos sites de imagem, e a
@@ -156,11 +157,13 @@ async function chooseMode(file) {
     return { mode: "temp", hash };
 }
 
-async function handleImage(file, chatInput, originalText) {
+async function handleImage(file, chatInput, status) {
     if (file.size > MAX_BYTES) throw new Error(ERRORS[413]);
 
     const { mode, hash } = await chooseMode(file);
+    status("Verificando anti-robo");
     const token = await getBotToken(chatInput);
+    status("Enviando imagem");
     try {
         return await uploadImage(file, mode, token);
     } catch (e) {
@@ -174,55 +177,133 @@ async function handleImage(file, chatInput, originalText) {
     }
 }
 
-function handlePaste(e) {
-    const items = (e.clipboardData || (e.originalEvent && e.originalEvent.clipboardData) || {}).items || [];
-    let file = null;
+// Varias imagens de uma vez: no maximo 3 (o proxy aceita 3 envios por minuto por pessoa)
+const MAX_FILES = 3;
+let busy = false;
 
-    for (const item of items) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-            file = item.getAsFile();
-            break;
-        }
+function imageFiles(list) {
+    return Array.from(list || []).filter(f => f && typeof f.type === "string" && f.type.startsWith("image/"));
+}
+
+/** Envia as imagens em sequencia e poe ".embed <link>" de cada uma na caixa de texto. */
+function startUpload(files, chatInput) {
+    if (!files.length || !chatInput) return;
+    if (busy) {
+        localMessage("Espere o envio atual terminar.");
+        return;
     }
-    if (!file) return; // texto normal: deixa colar
-
-    e.preventDefault();
-
     if (!isConfigured()) {
         localMessage("O envio de imagens ainda nao esta configurado neste canal.");
         return;
     }
+    if (files.length > MAX_FILES) {
+        localMessage(`No maximo ${MAX_FILES} imagens por vez; enviando as ${MAX_FILES} primeiras.`);
+        files = files.slice(0, MAX_FILES);
+    }
 
-    const chatInput = e.target;
     const originalText = chatInput.value;
+    const urls = [];
+    let permanent = false, expires = null;
 
-    // Feedback visual
-    chatInput.value = "[Enviando imagem...]";
+    // Feedback visual: a caixa mostra a etapa atual
+    busy = true;
     chatInput.disabled = true;
     chatInput.style.cursor = "wait";
+    chatInput.classList.add("tch-uploading");
 
-    handleImage(file, chatInput, originalText)
-        .then(result => {
-            if (!result) {
-                chatInput.value = originalText;
-                return;
-            }
-            const prefix = originalText ? originalText + " " : "";
-            chatInput.value = `${prefix}.embed ${result.url}`;
-            localMessage(result.expires
-                ? `Imagem enviada. Ela sera apagada em ${result.expires}.`
-                : "Imagem enviada como PERMANENTE.");
+    const run = async () => {
+        for (let i = 0; i < files.length; i++) {
+            const label = files.length > 1 ? ` ${i + 1}/${files.length}` : "";
+            const result = await handleImage(files[i], chatInput, stage => { chatInput.value = `[${stage}${label}...]`; });
+            if (!result) break; // servidor temporario fora: espera a confirmacao (uma imagem por vez)
+            urls.push(result.url);
+            if (result.expires) expires = result.expires; else permanent = true;
+        }
+    };
+
+    const finish = () => {
+        const prefix = originalText ? originalText + " " : "";
+        chatInput.value = urls.length ? prefix + urls.map(u => `.embed ${u}`).join(" ") : originalText;
+    };
+
+    run()
+        .then(() => {
+            finish();
+            if (!urls.length) return;
+            const what = urls.length > 1 ? `${urls.length} imagens enviadas.` : "Imagem enviada.";
+            const when = permanent ? " Envio PERMANENTE (nao sera apagado)." : (expires ? ` ${urls.length > 1 ? "Elas serao apagadas" : "Ela sera apagada"} em ${expires}.` : "");
+            localMessage(`${what}${when}\nDica: troque .embed por .embed! para mandar borrada (spoiler/NSFW).`);
         })
         .catch(err => {
-            chatInput.value = originalText;
+            finish(); // as que ja foram enviadas continuam na caixa
             // Mensagem local em vez de alert(), que travava a pagina
             localMessage(`Falha no upload da imagem: ${err.message}`);
         })
         .finally(() => {
+            busy = false;
             chatInput.disabled = false;
             chatInput.style.cursor = "text";
+            chatInput.classList.remove("tch-uploading");
             chatInput.focus();
         });
+}
+
+function handlePaste(e) {
+    const items = (e.clipboardData || (e.originalEvent && e.originalEvent.clipboardData) || {}).items || [];
+    const files = [];
+    for (const item of items) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+            const f = item.getAsFile();
+            if (f) files.push(f);
+        }
+    }
+    if (!files.length) return; // texto normal: deixa colar
+    e.preventDefault();
+    startUpload(files, e.target);
+}
+
+// ---------- arrastar e soltar ----------
+
+function dropZone(target) {
+    return target && target.closest ? target.closest("#chatwrap") : null;
+}
+
+function hasFiles(ev) {
+    const types = ev.dataTransfer && ev.dataTransfer.types;
+    return !!types && Array.from(types).includes("Files");
+}
+
+function setDropHighlight(on) {
+    const wrap = document.getElementById("chatwrap");
+    if (wrap) wrap.classList.toggle("tch-drop", on);
+}
+
+function initDragDrop() {
+    const style = document.createElement("style");
+    style.textContent = "#chatwrap.tch-drop { outline: 2px dashed #8aaeb8; outline-offset: -2px; }" +
+        " #chatline.tch-uploading { font-style: italic; color: #aaa; }";
+    document.head.appendChild(style);
+
+    document.addEventListener("dragover", ev => {
+        if (!hasFiles(ev) || !dropZone(ev.target)) return;
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = "copy";
+        setDropHighlight(true);
+    });
+    document.addEventListener("dragleave", ev => {
+        if (!ev.relatedTarget || !dropZone(ev.relatedTarget)) setDropHighlight(false);
+    });
+    document.addEventListener("drop", ev => {
+        if (!hasFiles(ev) || !dropZone(ev.target)) return;
+        ev.preventDefault();
+        setDropHighlight(false);
+        const files = imageFiles(ev.dataTransfer.files);
+        if (!files.length) {
+            localMessage("So imagens podem ser enviadas por aqui (PNG, JPG, GIF ou WebP).");
+            return;
+        }
+        startUpload(files, document.getElementById("chatline"));
+    });
 }
 
 function init() {
@@ -231,6 +312,7 @@ function init() {
     document.addEventListener("paste", (e) => {
         if (e.target && e.target.id === "chatline") handlePaste(e);
     });
+    initDragDrop();
 }
 
 export default { init };

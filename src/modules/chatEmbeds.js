@@ -2,20 +2,117 @@
 // ".embed <link de imagem>" no chat vira a imagem inline.
 // A imagem e carregada pelo proxy wsrv.nl (ver imageProxy.js), nunca direto do
 // link original, para que quem postou nao descubra o IP de quem viu.
-import { getMessageSpan, watchChatLines } from "./chatCore.js";
+//
+// - ".embed! <link>" e spoiler/NSFW: a imagem fica borrada ate clicar.
+// - Cada pessoa escolhe como ver imagens (comando .imagens): mostrar (padrao),
+//   clicar para ver (nada e carregado antes do clique) ou nunca.
+// - Clicar numa imagem abre ela grande por cima da pagina (lightbox).
+// - Moderadores tem o botao "ocultar": manda ".ocultar <id>" no chat e a imagem
+//   daquela mensagem some para todos que tem o script. So vale se quem mandou
+//   for moderador (rank >= 2) na lista de usuarios no momento em que a linha aparece.
+import { getMessageSpan, watchChatLines, injectStyle, emitChat, userRank } from "./chatCore.js";
 import { proxiedImageUrl } from "./imageProxy.js";
 
 const DISPLAY_SIZE = { w: 800, h: 400 };   // o CSS mostra no maximo 400x200 (800x400 para telas retina)
-const FULL_SIZE = { w: 2000, h: 2000 };    // tamanho ao abrir a imagem numa nova aba
+const FULL_SIZE = { w: 2000, h: 2000 };    // tamanho no lightbox / nova aba
+const MOD_RANK = 2;
+const HIDE_LINE = /^\s*\.ocultar\s+(\d{6})\s*$/i;
+const MODE_KEY = "tch-image-mode";
+export const IMAGE_MODES = { mostrar: "show", clicar: "click", nunca: "never" };
 
-function createImage(originalUrl) {
+const styles = `
+.chat-embed-container { position: relative; display: inline-block; margin-top: 5px; }
+.chat-embed-image { max-width: 400px; max-height: 200px; border-radius: 4px; display: block; cursor: zoom-in; }
+.chat-embed-container.tch-blurred .chat-embed-image { filter: blur(18px); cursor: pointer; }
+.chat-embed-container.tch-blurred::after {
+    content: "spoiler / NSFW: clique para ver"; position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; color: #fff; font-size: 0.85em;
+    text-shadow: 0 0 4px #000; pointer-events: none;
+}
+.tch-embed-placeholder, .tch-embed-hidden {
+    display: inline-block; margin-top: 5px; padding: 4px 10px; border-radius: 4px;
+    background: rgba(255,255,255,0.08); color: #bbb; font-size: 0.85em;
+}
+button.tch-embed-placeholder { border: 1px dashed #666; cursor: pointer; }
+button.tch-embed-placeholder:hover { color: #fff; border-color: #999; }
+.tch-embed-hide {
+    position: absolute; top: 4px; right: 4px; display: none; padding: 1px 6px; font-size: 0.75em;
+    background: rgba(0,0,0,0.7); color: #fff; border: 1px solid #888; border-radius: 3px; cursor: pointer;
+}
+.chat-embed-container:hover .tch-embed-hide { display: block; }
+.tch-embed-hide.confirm { background: #a33; border-color: #f66; display: block; }
+.tch-mod-note { color: #999; font-style: italic; }
+#tch-lightbox {
+    position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: zoom-out;
+}
+#tch-lightbox img { max-width: 92vw; max-height: 85vh; border-radius: 4px; box-shadow: 0 0 20px #000; cursor: default; }
+#tch-lightbox .tch-lightbox-bar { margin-top: 8px; display: flex; gap: 16px; font-size: 0.9em; }
+#tch-lightbox a, #tch-lightbox button { color: #ddd; background: none; border: none; cursor: pointer; text-decoration: underline; }
+`;
+
+// ---------- preferencia de cada pessoa ----------
+
+export function getImageMode() {
+    try {
+        const v = localStorage.getItem(MODE_KEY);
+        return v === "click" || v === "never" ? v : "show";
+    } catch (e) {
+        return "show";
+    }
+}
+
+export function setImageMode(mode) {
+    if (!["show", "click", "never"].includes(mode)) return false;
+    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { return false; }
+    return true;
+}
+
+// ---------- lightbox ----------
+
+function closeLightbox() {
+    const box = document.getElementById("tch-lightbox");
+    if (box) box.remove();
+}
+
+function openLightbox(fullUrl) {
+    closeLightbox();
+    const box = document.createElement("div");
+    box.id = "tch-lightbox";
+    box.addEventListener("click", ev => { if (ev.target === box) closeLightbox(); });
+
+    const img = document.createElement("img");
+    img.referrerPolicy = "no-referrer";
+    img.alt = "[imagem]";
+    img.src = fullUrl;
+
+    const bar = document.createElement("div");
+    bar.className = "tch-lightbox-bar";
+    const open = document.createElement("a");
+    open.href = fullUrl;
+    open.target = "_blank";
+    open.rel = "noopener noreferrer";
+    open.referrerPolicy = "no-referrer";
+    open.textContent = "abrir em nova aba";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "fechar (Esc)";
+    close.addEventListener("click", closeLightbox);
+    bar.append(open, close);
+
+    box.append(img, bar);
+    document.body.appendChild(box);
+}
+
+// ---------- imagem ----------
+
+function createImage(originalUrl, { blurred = false } = {}) {
     const src = proxiedImageUrl(originalUrl, DISPLAY_SIZE);
     const full = proxiedImageUrl(originalUrl, FULL_SIZE);
     if (!src || !full) return null;
 
     const container = document.createElement("div");
-    container.className = "chat-embed-container";
-    container.style.marginTop = "5px";
+    container.className = "chat-embed-container" + (blurred ? " tch-blurred" : "");
     container.dataset.src = src; // so para depuracao
 
     // O link tambem aponta para o wsrv: clicar nao abre o servidor original
@@ -24,12 +121,20 @@ function createImage(originalUrl) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.referrerPolicy = "no-referrer";
+    link.addEventListener("click", ev => {
+        if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; // nova aba continua funcionando
+        ev.preventDefault();
+        if (container.classList.contains("tch-blurred")) {
+            container.classList.remove("tch-blurred"); // primeiro clique so tira o borrado
+            return;
+        }
+        openLightbox(full);
+    });
 
     const img = document.createElement("img");
     img.className = "chat-embed-image";
     img.alt = "[imagem]";
     img.referrerPolicy = "no-referrer";
-    img.style.cssText = "max-width: 400px; max-height: 200px; border-radius: 4px; display: block;";
     img.addEventListener("load", () => {
         if (window.SCROLLCHAT && typeof window.scrollChat === "function") window.scrollChat();
     });
@@ -47,28 +152,122 @@ function createImage(originalUrl) {
     return container;
 }
 
+function addHideButton(container, msgId) {
+    if (!msgId || !window.CLIENT || !(window.CLIENT.rank >= MOD_RANK)) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tch-embed-hide";
+    btn.textContent = "ocultar";
+    btn.title = "Ocultar esta imagem para todos (moderador)";
+    let armed = null;
+    btn.addEventListener("click", ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!armed) {
+            btn.classList.add("confirm");
+            btn.textContent = "confirmar?";
+            armed = setTimeout(() => { armed = null; btn.classList.remove("confirm"); btn.textContent = "ocultar"; }, 4000);
+            return;
+        }
+        clearTimeout(armed);
+        armed = null;
+        emitChat(`.ocultar ${msgId}`);
+        btn.remove();
+    });
+    container.appendChild(btn);
+}
+
+/** O que vai no lugar do link: a imagem, um botao "mostrar imagem" ou um aviso. */
+function createEmbed(url, { blurred, msgId }) {
+    if (!proxiedImageUrl(url, DISPLAY_SIZE)) return null; // link que nao e http(s): fica como esta
+    const mode = getImageMode();
+
+    if (mode === "never") {
+        const note = document.createElement("span");
+        note.className = "tch-embed-placeholder";
+        note.textContent = "[imagem oculta pelas suas configuracoes]";
+        return note;
+    }
+    const make = (blur) => {
+        const img = createImage(url, { blurred: blur });
+        if (img) {
+            img.dataset.embedOf = msgId || "";
+            addHideButton(img, msgId);
+        }
+        return img;
+    };
+    if (mode === "click") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tch-embed-placeholder";
+        btn.textContent = blurred ? "⚠ spoiler / NSFW: clique para ver" : "🖼 clique para ver a imagem";
+        btn.dataset.embedOf = msgId || "";
+        btn.addEventListener("click", () => {
+            const img = make(false); // quem escolheu clicar ja decidiu ver
+            if (img) btn.replaceWith(img);
+        });
+        return btn;
+    }
+    return make(blurred);
+}
+
+// ---------- moderacao ----------
+
+const hiddenIds = new Set();
+
+function hideEmbedsOf(msgId) {
+    hiddenIds.add(msgId);
+    document.querySelectorAll(`#messagebuffer [data-msg-id="${msgId}"] .chat-embed-container,
+        #messagebuffer [data-msg-id="${msgId}"] button.tch-embed-placeholder`).forEach(el => {
+        const note = document.createElement("span");
+        note.className = "tch-embed-hidden";
+        note.textContent = "[imagem ocultada por um moderador]";
+        el.replaceWith(note);
+    });
+}
+
+/** Linha ".ocultar 123456" de um moderador: esconde as imagens daquela mensagem. */
+function handleHideLine(node) {
+    const span = getMessageSpan(node);
+    if (!span) return false;
+    const m = span.textContent.match(HIDE_LINE);
+    if (!m) return false;
+    const rank = userRank(node.dataset.msgUser || "");
+    if (rank === null || rank < MOD_RANK) return false; // nao e moderador (ou saiu da sala): vira texto normal
+    hideEmbedsOf(m[1]);
+    span.replaceChildren(Object.assign(document.createElement("span"), { className: "tch-mod-note", textContent: "🛡 ocultou uma imagem." }));
+    return true;
+}
+
 /**
- * Procura, dentro do texto da mensagem, um link precedido de ".embed".
+ * Procura, dentro do texto da mensagem, um link precedido de ".embed" ou ".embed!".
  * Mexe so nesses nos (nao reescreve o innerHTML da linha inteira, que
  * apagava o handler do botao de reply).
  */
 function embedImages(node) {
     if (node.dataset.embedProcessed) return;
+    if (handleHideLine(node)) { node.dataset.embedProcessed = "true"; return; }
     // Respeita a opcao do usuario "remover imagens do chat"
     if (window.USEROPTS && window.USEROPTS.strip_image) return;
 
     const span = getMessageSpan(node);
     if (!span) return;
+    const msgId = node.dataset.msgId || "";
 
     for (const anchor of Array.from(span.querySelectorAll("a[href]"))) {
         const prev = anchor.previousSibling;
         if (!prev || prev.nodeType !== Node.TEXT_NODE) continue;
 
-        const match = prev.nodeValue.match(/(^|\s)\.embed\s*$/i);
+        const match = prev.nodeValue.match(/(^|\s)\.embed(!?)\s*$/i);
         if (!match) continue;
 
-        const embed = createImage(anchor.href);
-        if (!embed) continue; // link que nao e http(s): fica como esta
+        let embed;
+        if (msgId && hiddenIds.has(msgId)) {
+            embed = Object.assign(document.createElement("span"), { className: "tch-embed-hidden", textContent: "[imagem ocultada por um moderador]" });
+        } else {
+            embed = createEmbed(anchor.href, { blurred: match[2] === "!", msgId });
+        }
+        if (!embed) continue;
 
         prev.nodeValue = prev.nodeValue.substring(0, prev.nodeValue.length - match[0].length + match[1].length);
         anchor.replaceWith(embed);
@@ -77,6 +276,8 @@ function embedImages(node) {
 }
 
 function init() {
+    injectStyle("tch-embeds-css", styles);
+    document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeLightbox(); });
     watchChatLines(embedImages);
     console.log("[ChatEmbeds] Observador de imagens iniciado.");
 }

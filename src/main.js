@@ -3,8 +3,9 @@ import ChatCommands from "./modules/chatCommands.js";
 import UITweaks from "./modules/uiTweaks.js";
 import ImageUploader from "./modules/imageUploader.js";
 import ChatEmbeds from "./modules/chatEmbeds.js";
-import ChatId from "./modules/chatId.js"; 
-import ChatReply from "./modules/chatReply.js"; // <--- Novo
+import ChatId from "./modules/chatId.js";
+import ChatReply from "./modules/chatReply.js";
+import ChatExtras from "./modules/chatExtras.js";
 import ProfileImages from "./modules/profileImages.js";
 import DriveLinks from "./modules/driveLinks.js";
 
@@ -21,11 +22,13 @@ window.TChannel = {
         UITweaks.init();
         DriveLinks.init();     // Links do Google Drive viram midia personalizada (sem userscript)
         ChatCommands.init();
+        UITweaks.onBeforeSubmit(ChatReply.beforeSubmit);  // ".reply <id> @nome" na frente da resposta
         UITweaks.onOutgoing(ChatCommands.handleOutgoing); // Comandos rodam no envio
         ImageUploader.init();
         ChatId.init();         // Gera IDs (Importante vir antes do Reply)
         ChatReply.init();      // Usa os IDs para criar botões
         ChatEmbeds.init();
+        ChatExtras.init();     // Nao lidas, spoilers, clicar no nome (depois do Reply: ve os destaques)
         ProfileImages.init();  // Fotos de perfil via proxy (protege o IP)
     }
 };
@@ -33,4 +36,3 @@ window.TChannel = {
 $(document).ready(() => {
     window.TChannel.init();
 });
-

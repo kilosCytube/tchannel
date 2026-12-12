@@ -16,6 +16,26 @@ function onOutgoing(handler) {
     if (typeof handler === "function") outgoingHandlers.push(handler);
 }
 
+// Funcoes que podem reescrever o texto inteiro antes do envio (ex: o reply
+// coloca ".reply <id> @nome" na frente). Recebem o texto e devolvem o novo texto.
+const beforeSubmitHandlers = [];
+
+function onBeforeSubmit(handler) {
+    if (typeof handler === "function") beforeSubmitHandlers.push(handler);
+}
+
+function applyBeforeSubmit(text) {
+    for (const handler of beforeSubmitHandlers) {
+        try {
+            const out = handler(text);
+            if (typeof out === "string") text = out;
+        } catch (e) {
+            console.error("[UITweaks] Erro em handler antes do envio:", e);
+        }
+    }
+    return text;
+}
+
 function sendLine(line) {
     for (const handler of outgoingHandlers) {
         try {
@@ -70,6 +90,8 @@ function submit(rawMsg) {
     if (!Array.isArray(window.CHATHIST)) window.CHATHIST = [];
     window.CHATHIST.push(rawMsg);
     window.CHATHISTIDX = window.CHATHIST.length;
+
+    rawMsg = applyBeforeSubmit(rawMsg);
 
     // --- PROTEÇÃO DE COMANDOS ---
     // Se começar com / (ex: /me, /afk, /clear), envia tudo como UMA mensagem
@@ -196,4 +218,4 @@ function init() {
     makeChatMultiline();
 }
 
-export default { init, onOutgoing };
+export default { init, onOutgoing, onBeforeSubmit };

@@ -9,6 +9,7 @@
 // ao recarregar a pagina e um ".help <html>" virava HTML para todos.
 
 import { emitChat, localMessage } from "./chatCore.js";
+import { getImageMode, setImageMode, IMAGE_MODES } from "./chatEmbeds.js";
 
 const config = {
     prefix: ".", // Prefixo do comando
@@ -211,6 +212,27 @@ const commands = {
         }
     },
 
+    // Comando: Imagens (preferencia local)
+    imagens: {
+        description: "Escolhe como ver as imagens do chat (mostrar, clicar, nunca).",
+        usage: "Muda como as imagens do chat aparecem para VOCE.\n\n" +
+               ".imagens mostrar (padrao: aparecem direto)\n" +
+               ".imagens clicar (nada e carregado ate voce clicar)\n" +
+               ".imagens nunca (nao aparecem)\n" +
+               ".imagens (mostra a opcao atual)\n\n" +
+               "Dicas: '.embed! <link>' manda a imagem borrada (spoiler/NSFW).\n" +
+               "||texto|| esconde o texto ate clicar. Clique no nome de alguem para mencionar.",
+        run: (params) => {
+            const names = { show: "mostrar", click: "clicar", never: "nunca" };
+            const choice = (params[0] || "").toLowerCase();
+            if (!choice) return localMessage(`Imagens: ${names[getImageMode()]}. Use .imagens mostrar | clicar | nunca`);
+            const mode = Object.prototype.hasOwnProperty.call(IMAGE_MODES, choice) ? IMAGE_MODES[choice] : null;
+            if (!mode) return localMessage("Use: .imagens mostrar | clicar | nunca");
+            if (!setImageMode(mode)) return localMessage("Nao foi possivel salvar a opcao neste navegador.");
+            localMessage(`Imagens: ${choice}. Vale para as proximas imagens.`);
+        }
+    },
+
     // Comando: Ajuda
     help: {
         description: "Mostra a lista de comandos ou ajuda especifica.",
@@ -250,6 +272,14 @@ const commands = {
 /** Busca so comandos definidos acima (evita nomes como "constructor"). */
 function getCommand(name) {
     return Object.prototype.hasOwnProperty.call(commands, name) ? commands[name] : null;
+}
+
+/** true se a linha e um destes comandos (roda local, nao vai ao chat como texto). */
+export function isCommand(line) {
+    const text = String(line).trim();
+    if (!text.startsWith(config.prefix)) return false;
+    const name = (text.slice(config.prefix.length).trim().split(/ +/)[0] || "").toLowerCase();
+    return !!getCommand(name);
 }
 
 /**

@@ -92,13 +92,70 @@ export function userFromClass(node) {
     return cls ? cls.substring("chat-msg-".length) : null;
 }
 
-/** O <span> com o texto da mensagem (o ultimo span filho, ignorando timestamp e botao de reply). */
+/**
+ * O <span> com o texto da mensagem (o ultimo span filho, ignorando timestamp,
+ * botao de reply e controles nossos com a classe "tch-ui").
+ */
 export function getMessageSpan(node) {
     const spans = Array.from(node.children).filter(el =>
         el.tagName === "SPAN" &&
         !el.classList.contains("timestamp") &&
-        !el.classList.contains("reply-btn"));
+        !el.classList.contains("reply-btn") &&
+        !el.classList.contains("tch-ui"));
     return spans.length ? spans[spans.length - 1] : null;
+}
+
+/** Seu nome no CyTube (vazio se nao estiver logado). */
+export function myName() {
+    return (window.CLIENT && window.CLIENT.name) || "";
+}
+
+/** Rank de quem esta na lista de usuarios agora, ou null se nao estiver. */
+export function userRank(name) {
+    try {
+        if (typeof window.findUserlistItem !== "function") return null;
+        const item = window.findUserlistItem(String(name));
+        if (!item) return null;
+        const rank = Number(item.data("rank"));
+        return isFinite(rank) ? rank : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+/** Nomes validos no CyTube. */
+export const USERNAME = /^[\w-]{1,20}$/;
+
+/** Adiciona um <style> uma vez. */
+export function injectStyle(id, css) {
+    if (document.getElementById(id)) return;
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = css;
+    document.head.appendChild(style);
+}
+
+/** Coloca um elemento logo acima da caixa de texto do chat. */
+export function insertAboveChatInput(el) {
+    const chatline = document.getElementById("chatline");
+    if (!chatline) return false;
+    const anchor = chatline.closest("form") || chatline;
+    anchor.parentNode.insertBefore(el, anchor);
+    return true;
+}
+
+/** Insere texto na posicao do cursor da caixa do chat. */
+export function insertIntoChatline(text) {
+    const cl = document.getElementById("chatline");
+    if (!cl || cl.disabled) return;
+    const start = typeof cl.selectionStart === "number" ? cl.selectionStart : cl.value.length;
+    const end = typeof cl.selectionEnd === "number" ? cl.selectionEnd : cl.value.length;
+    const before = cl.value.substring(0, start);
+    const pad = before && !/\s$/.test(before) ? " " : "";
+    cl.value = before + pad + text + cl.value.substring(end);
+    const caret = (before + pad + text).length;
+    cl.focus();
+    try { cl.setSelectionRange(caret, caret); } catch (e) { /* input sem selecao */ }
 }
 
 /**
