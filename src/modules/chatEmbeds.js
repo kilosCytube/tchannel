@@ -21,8 +21,9 @@ const MODE_KEY = "tch-image-mode";
 export const IMAGE_MODES = { mostrar: "show", clicar: "click", nunca: "never" };
 
 const styles = `
-.chat-embed-container { position: relative; display: inline-block; margin-top: 5px; }
-.chat-embed-image { max-width: 400px; max-height: 200px; border-radius: 4px; display: block; cursor: zoom-in; }
+.chat-embed-container { position: relative; display: inline-block; margin-top: 5px; max-width: 100%; vertical-align: top; }
+/* nunca mais larga que o chat (antes, no chat estreito, a imagem era cortada a direita) */
+.chat-embed-image { max-width: min(400px, 100%); max-height: 200px; border-radius: 4px; display: block; cursor: zoom-in; }
 .chat-embed-container.tch-blurred { overflow: hidden; border-radius: 4px; } /* o borrado nao vaza para fora da imagem */
 .chat-embed-container.tch-blurred .chat-embed-image { filter: blur(18px); cursor: pointer; }
 .chat-embed-container.tch-blurred::after {
@@ -32,17 +33,18 @@ const styles = `
 }
 .tch-embed-placeholder, .tch-embed-hidden {
     display: inline-block; margin-top: 5px; padding: 4px 10px; border-radius: 4px;
-    background: rgba(255,255,255,0.08); color: #bbb; font-size: 0.85em;
+    background: var(--tch-panel-2, rgba(255,255,255,0.08)); color: var(--tch-text-2, #bbb); font-size: 0.85em;
 }
-button.tch-embed-placeholder { border: 1px dashed #666; cursor: pointer; }
-button.tch-embed-placeholder:hover { color: #fff; border-color: #999; }
+button.tch-embed-placeholder { border: 1px dashed var(--tch-border, #666); cursor: pointer; }
+button.tch-embed-placeholder:hover { color: var(--tch-accent-hover, #fff); border-color: var(--tch-accent, #999); }
 .tch-embed-hide {
     position: absolute; top: 4px; right: 4px; display: none; padding: 1px 6px; font-size: 0.75em;
     background: rgba(0,0,0,0.7); color: #fff; border: 1px solid #888; border-radius: 3px; cursor: pointer;
 }
 .chat-embed-container:hover .tch-embed-hide { display: block; }
+@media (hover: none) { .tch-embed-hide { display: block; } }
 .tch-embed-hide.confirm { background: #a33; border-color: #f66; display: block; }
-.tch-mod-note { color: #999; font-style: italic; }
+.tch-mod-note { color: var(--tch-text-2, #999); font-style: italic; }
 #tch-lightbox {
     position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,0.85);
     display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: zoom-out;

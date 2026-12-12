@@ -8,21 +8,22 @@
 // - Clicar no nome de alguem no chat escreve "@nome " na caixa de texto.
 // - ||texto|| vira spoiler: fica escondido ate clicar.
 import { getMessageSpan, isServerWhisper, watchChatLines, myName, injectStyle, insertIntoChatline, USERNAME } from "./chatCore.js";
+import { getSetting, onSettingsChange } from "./settingsStore.js";
 
 const styles = `
 .tch-spoiler {
-    background: #3a3a3a; color: transparent; border-radius: 3px; padding: 0 3px;
+    background: var(--tch-text-2, #3a3a3a); color: transparent; border-radius: 3px; padding: 0 3px;
     cursor: pointer; user-select: none; transition: color 0.15s, background 0.15s;
 }
 .tch-spoiler * { visibility: hidden; }
-.tch-spoiler:hover { background: #4a4a4a; }
-.tch-spoiler.revealed { background: rgba(255,255,255,0.08); color: inherit; cursor: text; user-select: text; }
+.tch-spoiler:hover { background: var(--tch-text, #4a4a4a); }
+.tch-spoiler.revealed { background: var(--tch-panel-2, rgba(255,255,255,0.08)); color: inherit; cursor: text; user-select: text; }
 .tch-spoiler.revealed * { visibility: visible; }
 .tch-unread-divider {
-    display: flex; align-items: center; gap: 8px; margin: 6px 0; color: #e0675f;
+    display: flex; align-items: center; gap: 8px; margin: 6px 0; color: var(--tch-redtext, #e0675f);
     font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em;
 }
-.tch-unread-divider::before, .tch-unread-divider::after { content: ""; flex: 1; border-top: 1px solid #e0675f; opacity: 0.6; }
+.tch-unread-divider::before, .tch-unread-divider::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: 0.6; }
 #messagebuffer .username { cursor: pointer; }
 `;
 
@@ -65,6 +66,7 @@ function placeDivider(node) {
 
 function countUnread(node) {
     if (!watching || isFocused() || isServerWhisper(node)) return;
+    if (!getSetting("notify")) return; // desligado no menu de configuracoes
     const me = myName().toLowerCase();
     if (me && (node.dataset.msgUser || "").toLowerCase() === me) return; // suas proprias mensagens
 
@@ -146,6 +148,7 @@ function init() {
 
     // Mesmo criterio do CyTube (window focus): depois do handler dele, que restaura o titulo
     window.addEventListener("focus", () => setTimeout(clearUnread, 0));
+    onSettingsChange(s => { if (!s.notify && unread.count) clearUnread(); });
 
     const buffer = document.getElementById("messagebuffer");
     if (buffer) {

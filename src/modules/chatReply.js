@@ -11,6 +11,7 @@
 // - Respostas a voce sao destacadas mesmo sem o @ (formato antigo).
 import { getMessageSpan, isServerWhisper, watchChatLines, myName, USERNAME, injectStyle, insertAboveChatInput } from "./chatCore.js";
 import { isCommand } from "./chatCommands.js";
+import { getSetting } from "./settingsStore.js";
 
 const styles = `
 /* Garante que a mensagem seja a referência para o botão absoluto */
@@ -25,23 +26,25 @@ div[class*="chat-msg-"] {
     right: 5px;
     cursor: pointer;
     font-size: 1.1em;
-    color: #888;
+    color: var(--tch-border, #888);
     opacity: 0;
     transition: opacity 0.2s, color 0.2s;
     user-select: none;
     z-index: 10;
 }
 div[class*="chat-msg-"]:hover .reply-btn { opacity: 1; }
-.reply-btn:hover { color: #ffcc00; opacity: 1 !important; text-shadow: 0 0 3px rgba(0,0,0,0.5); }
+.reply-btn:hover { color: var(--tch-accent, #ffcc00); opacity: 1 !important; text-shadow: 0 0 4px var(--tch-accent, rgba(0,0,0,0.5)); }
+/* Telas de toque nao tem "passar o mouse": o botao fica sempre meio visivel */
+@media (hover: none) { div[class*="chat-msg-"] .reply-btn { opacity: 0.55; } }
 
-/* Caixa de Resposta */
+/* Caixa de Resposta (as cores vem do tema: css/tchannel.css) */
 .reply-box {
     clear: both;
     position: relative;
     display: flex;
     flex-direction: column;
-    background-color: rgba(60, 60, 60, 0.4);
-    border-left: 4px solid #627b83;
+    background-color: var(--tch-panel-2, rgba(60, 60, 60, 0.4));
+    border-left: 4px solid var(--tch-border, #627b83);
     border-radius: 4px;
     padding: 4px 8px;
     margin: 4px 0 6px 0;
@@ -51,25 +54,25 @@ div[class*="chat-msg-"]:hover .reply-btn { opacity: 1; }
     cursor: pointer;
     transition: background-color 0.2s;
 }
-.reply-box:hover { background-color: rgba(80, 80, 80, 0.5); border-left-color: #8aaeb8; }
-.reply-header { font-weight: bold; color: #aaa; font-size: 0.9em; margin-bottom: 2px; }
-.reply-msg { color: #ddd; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.reply-box.tch-reply-me { border-left-color: #ffcc00; }
+.reply-box:hover { background-color: var(--tch-panel-3, rgba(80, 80, 80, 0.5)); border-left-color: var(--tch-accent, #8aaeb8); }
+.reply-header { font-weight: bold; color: var(--tch-pinktext, #aaa); font-size: 0.9em; margin-bottom: 2px; }
+.reply-msg { color: var(--tch-text-2, #ddd); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reply-box.tch-reply-me { border-left-color: var(--tch-highlight-border, #ffcc00); }
 
 /* Barra "Respondendo a" acima da caixa de texto */
 #tch-replybar {
     display: flex; align-items: center; gap: 6px;
-    background: rgba(60, 60, 60, 0.6); border-left: 4px solid #8aaeb8; border-radius: 4px;
+    background: var(--tch-panel, rgba(60, 60, 60, 0.6)); border-left: 4px solid var(--tch-accent, #8aaeb8); border-radius: 4px;
     padding: 3px 6px; margin: 2px 0; font-size: 0.85em;
 }
-#tch-replybar .tch-replybar-text { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ddd; }
-#tch-replybar .tch-replybar-text b { color: #fff; }
-#tch-replybar button { background: none; border: none; color: #aaa; cursor: pointer; font-size: 1.1em; padding: 0 4px; }
-#tch-replybar button:hover { color: #fff; }
+#tch-replybar .tch-replybar-text { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--tch-text, #ddd); }
+#tch-replybar .tch-replybar-text b { color: var(--tch-name, #fff); }
+#tch-replybar button { background: none; border: none; color: var(--tch-text-2, #aaa); cursor: pointer; font-size: 1.1em; padding: 0 4px; }
+#tch-replybar button:hover { color: var(--tch-accent-hover, #fff); }
 
 /* Animação */
 .highlight-anim { animation: reply-flash 1.5s ease-out; }
-@keyframes reply-flash { 0% { background-color: rgba(255, 255, 0, 0.3); } 100% { background-color: transparent; } }
+@keyframes reply-flash { 0% { background-color: color-mix(in srgb, var(--tch-accent, #ff0) 30%, transparent); } 100% { background-color: transparent; } }
 `;
 
 const ID_PATTERN = /^\d{1,10}$/;
@@ -241,6 +244,7 @@ function markReplyToMe(node, box) {
     box.classList.add("tch-reply-me");
     if (node.classList.contains("nick-highlight")) return; // o CyTube ja destacou e avisou (tinha @nome)
     node.classList.add("nick-highlight");
+    if (!getSetting("notify")) return; // aviso desligado no menu de configuracoes
     try {
         if (typeof window.pingMessage === "function") window.pingMessage(true, node.dataset.msgUser || "", "respondeu a voce");
     } catch (e) { /* aviso e opcional */ }
