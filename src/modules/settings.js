@@ -2,12 +2,12 @@
 //
 // Menu de configuracoes (botao de engrenagem ao lado de "Emote List").
 // Cada pessoa escolhe, so para si:
-// - tema (os mesmos do tchan.lol; as cores ficam em css/tchannel.css)
+// - tema (do tchan.lol, 1500chan e lainchan; as cores ficam em css/tchannel.css) e fonte
 // - foto de perfil ao lado das mensagens, horario, contador/aviso de respostas,
 //   modo de imagens (o mesmo do comando .imagens)
 // - largura, altura e tamanho da letra do chat, e de que lado ele fica
 // Tudo fica no localStorage do navegador (settingsStore.js).
-import { THEMES, LIMITS, getSettings, updateSettings, resetSettings, onSettingsChange } from "./settingsStore.js";
+import { THEMES, FONTS, LIMITS, getSettings, updateSettings, resetSettings, onSettingsChange } from "./settingsStore.js";
 import { getImageMode, setImageMode } from "./chatEmbeds.js";
 import { safeProfileImage } from "./profileImages.js";
 import { watchChatLines, injectStyle, isServerWhisper, keepChatAtBottom } from "./chatCore.js";
@@ -31,7 +31,7 @@ const styles = `
 #tch-settings label { display: flex; align-items: center; gap: 6px; font-weight: normal; margin: 3px 0; cursor: pointer; }
 #tch-settings .tch-set-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 #tch-settings .tch-set-row > span:first-child { flex: 0 0 104px; }
-#tch-settings select { flex: 1; height: 26px; padding: 2px 4px; border-radius: 3px;
+#tch-settings select { flex: 1; min-width: 0; height: 26px; padding: 2px 4px; border-radius: 3px;
     background: var(--tch-panel, #241c1e); color: var(--tch-text, #ddd); border: 1px solid var(--tch-border, #582d3d); }
 #tch-settings input[type=checkbox] { accent-color: var(--tch-control, var(--tch-accent, palevioletred)); }
 /* Sliders desenhados aqui (o padrao do navegador tem trilho cinza-escuro, feio nos temas claros) */
@@ -77,9 +77,21 @@ const NOTIFY_LABEL = "Contador de nao lidas na aba e aviso de resposta";
 
 // ---------- aplicar as opcoes na pagina ----------
 
+// "tch-lain" e a fonte do tema fauux do lainchan (css/fonts/lain.woff, carregada so se for usada)
+const FONT_FAMILIES = {
+    lain: '"tch-lain", "Trebuchet MS", sans-serif',
+    sans: "Arial, Helvetica, sans-serif",
+    serif: "Georgia, \"Times New Roman\", serif",
+    trebuchet: '"Trebuchet MS", Tahoma, Verdana, sans-serif',
+    mono: '"Lucida Console", Monaco, Consolas, monospace'
+};
+
 function applyLayout(s) {
     const root = document.documentElement;
     root.setAttribute("data-tch-theme", s.theme);
+    // A fonte escolhida passa por cima da do tema (estilo direto no <html> vence o do tema)
+    if (FONT_FAMILIES[s.font]) root.style.setProperty("--tch-font", FONT_FAMILIES[s.font]);
+    else root.style.removeProperty("--tch-font");
     root.classList.toggle("tch-no-timestamps", !s.timestamps);
     root.classList.toggle("tch-chat-right", s.chatRight);
 
@@ -250,7 +262,8 @@ function buildPanel() {
 
     panel.appendChild(el("fieldset", {}, [
         el("legend", { textContent: "Aparencia" }),
-        el("div", { className: "tch-set-row" }, [el("span", { textContent: "Tema" }), select(THEMES, s.theme, v => updateSettings({ theme: v }))])
+        el("div", { className: "tch-set-row" }, [el("span", { textContent: "Tema" }), select(THEMES, s.theme, v => updateSettings({ theme: v }))]),
+        el("div", { className: "tch-set-row" }, [el("span", { textContent: "Fonte" }), select(FONTS, s.font, v => updateSettings({ font: v }))])
     ]));
 
     const imageModes = { show: "Mostrar", click: "Clicar para ver", never: "Nunca" };

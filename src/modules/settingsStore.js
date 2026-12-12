@@ -6,14 +6,33 @@
 
 const KEY = "tch-settings";
 
+// Quem tinha um tema que saiu (Yotsuba, Photon) volta para o padrao (clean()).
 export const THEMES = {
     chika: "Chika (padrao)",
-    yotsuba: "Yotsuba",
+    "yotsuba-b": "Yotsuba B",
     tomorrow: "Tomorrow",
-    photon: "Photon",
     cafe: "Cafe",
     vhs: "VHS",
-    "vhs-glitchless": "VHS (Glitchless)"
+    "vhs-glitchless": "VHS (Glitchless)",
+    "73chan": "73chan",
+    "55ch": "55ch",
+    brchan: "BRchan",
+    "27chan": "27chan",
+    magalichan: "Magalichan",
+    "realchan-escuro": "Realchan Escuro",
+    poison: "Poison",
+    "mono-cyber": "Mono E. Lain Cyber",
+    greendark: "Greendark"
+};
+
+// Fonte da pagina. "theme" = a do tema. Os valores (font-family) ficam em settings.js.
+export const FONTS = {
+    theme: "Do tema",
+    lain: "Lain (fauux)",
+    sans: "Arial",
+    serif: "Serifada (Georgia)",
+    trebuchet: "Trebuchet",
+    mono: "Monoespacada"
 };
 
 // null = deixa o CyTube decidir (tamanho padrao)
@@ -25,6 +44,7 @@ export const LIMITS = {
 
 export const DEFAULTS = Object.freeze({
     theme: "chika",
+    font: "theme",
     avatars: false,
     timestamps: true,
     notify: true,       // contador no titulo da aba e aviso de resposta
@@ -41,6 +61,7 @@ function clean(raw) {
     const s = Object.assign({}, DEFAULTS);
     if (!raw || typeof raw !== "object") return s;
     if (Object.prototype.hasOwnProperty.call(THEMES, raw.theme)) s.theme = raw.theme;
+    if (Object.prototype.hasOwnProperty.call(FONTS, raw.font)) s.font = raw.font;
     for (const k of ["avatars", "timestamps", "notify", "chatRight"]) {
         if (typeof raw[k] === "boolean") s[k] = raw[k];
     }
