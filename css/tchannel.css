@@ -6,11 +6,11 @@
  * (essas pessoas ficam sempre com o tema Chika).
  *
  * Todas as cores vem das variaveis --tch-*. O tema Chika e o padrao; os outros
- * sao os mesmos do tchan.lol, com as cores de cada tema de la copiadas uma a uma
- * (o nome da variavel do tchan.lol esta ao lado). O menu de configuracoes
- * (src/modules/settings.js) escolhe o tema com <html data-tch-theme="...">.
+ * vem do tchan.lol, do 1500chan e do lainchan, com as cores copiadas de la.
+ * O menu de configuracoes (src/modules/settings.js) escolhe o tema com
+ * <html data-tch-theme="..."> e pode trocar a fonte (--tch-font).
  *
- * Imagens de fundo: as dos temas do tchan.lol ficam em css/backgrounds/ (copias,
+ * Imagens de fundo e a fonte "lain" ficam em css/backgrounds/ e css/fonts/ (copias,
  * servidas pelo jsDelivr junto com este arquivo); a do Chika passa pelo wsrv.nl.
  * Quem assiste nunca carrega nada direto de outro site.
  */
@@ -56,41 +56,6 @@ html[data-tch-theme="chika"] {
     color-scheme: dark;
 }
 
-html[data-tch-theme="yotsuba"] {
-    --tch-bg: #ffe;                                   /* --background */
-    --tch-bg-image: url("backgrounds/yotsuba.png");   /* --background-url-string */
-    --tch-bg-pos: top center;
-    --tch-bg-repeat: repeat-x;
-    --tch-text: maroon;                               /* --font-color */
-    --tch-text-2: rgb(80, 0, 0);                      /* --font-secondary */
-    --tch-panel: #f0e0d6;                             /* --post-background */
-    --tch-panel-2: #f0e0d6;                           /* --post-background-opaque */
-    --tch-panel-3: #f0c0b0;                           /* --post-highlight */
-    --tch-chat-bg: #f0e0d6;                           /* --post-background */
-    --tch-header: #ea8;                               /* --settings-header-color */
-    --tch-header-border: #9f2020;                     /* --post-block-border-color */
-    --tch-panel-shadow: none;                         /* --post-box-shadow */
-    --tch-border: #d9bfb7;                            /* --post-border */
-    --tch-accent: navy;                               /* --link */
-    --tch-accent-hover: red;                          /* --link-hover */
-    --tch-control: #9f2020;
-    --tch-name: #117743;                              /* --name-color */
-    --tch-highlight: #f0c0b0;                         /* --post-highlight */
-    --tch-highlight-border: #d99f91;                  /* --post-highlight-border */
-    --tch-greentext: #789922;                         /* --greentext */
-    --tch-pinktext: #ff3155;                          /* --pinktext */
-    --tch-redtext: #cc1105;                           /* --subject-font-color */
-    --tch-code-bg: #f0c0b0;
-    --tch-code-text: maroon;
-    --tch-btn-border: #d99f91;                        /* --catalog-cell-border */
-    --tch-heading: #ea8;
-    --tch-primary: #ff9595;                           /* --post-block-background-color */
-    --tch-queue: #f0e0d6;
-    --tch-queue-active: linear-gradient(#f0c0b0, #f0c0b0);  /* --post-op-highlight */
-    --tch-font: arial, helvetica, sans-serif;         /* --font-stack */
-    color-scheme: light;
-}
-
 html[data-tch-theme="tomorrow"] {
     --tch-bg: #1d1f21;
     --tch-bg-image: none;
@@ -124,41 +89,6 @@ html[data-tch-theme="tomorrow"] {
     --tch-queue-active: linear-gradient(#1d1d21, #1d1d21);
     --tch-font: arial, helvetica, sans-serif;
     color-scheme: dark;
-}
-
-html[data-tch-theme="photon"] {
-    --tch-bg: #eee;
-    --tch-bg-image: none;
-    --tch-bg-pos: 0 0;
-    --tch-bg-repeat: repeat;
-    --tch-text: #333;
-    --tch-text-2: #444;
-    --tch-panel: #ddd;
-    --tch-panel-2: #ddd;
-    --tch-panel-3: #ccc;
-    --tch-chat-bg: #ddd;
-    --tch-header: #aaa;
-    --tch-header-border: #dd7224;
-    --tch-panel-shadow: none;
-    --tch-border: #ccc;
-    --tch-accent: #f60;
-    --tch-accent-hover: #f30;
-    --tch-control: #f60;
-    --tch-name: #004a99;
-    --tch-highlight: #ccc;
-    --tch-highlight-border: #bbb;
-    --tch-greentext: #789922;
-    --tch-pinktext: #ff375a;
-    --tch-redtext: #c00;
-    --tch-code-bg: #ccc;
-    --tch-code-text: #111;
-    --tch-btn-border: #bbb;
-    --tch-heading: #aaa;
-    --tch-primary: hsl(0, 0%, 58.4%);
-    --tch-queue: #ddd;
-    --tch-queue-active: linear-gradient(#ccc, #ccc);
-    --tch-font: arial, helvetica, sans-serif;
-    color-scheme: light;
 }
 
 html[data-tch-theme="cafe"] {
@@ -232,6 +162,378 @@ html[data-tch-theme="vhs-glitchless"] {
     color-scheme: dark;
 }
 
+/* ----- Temas do 1500chan (https://1500chan.org/$/) ----- */
+
+html[data-tch-theme="yotsuba-b"] {
+    --tch-bg: #eef2ff;
+    --tch-bg-image: url("backgrounds/yotsubab-fade.png");
+    --tch-bg-pos: 50% 0;
+    --tch-bg-repeat: repeat-x;
+    --tch-text: #000;
+    --tch-text-2: #707070;
+    --tch-panel: #d6daf0;                 /* div.post.reply */
+    --tch-panel-2: #d6daf0;
+    --tch-panel-3: #c3c8e6;
+    --tch-chat-bg: #d6daf0;
+    --tch-header: #98e;                   /* form table tr th */
+    --tch-header-border: #b7c5d9;
+    --tch-panel-shadow: none;
+    --tch-border: #b7c5d9;
+    --tch-accent: #34345c;
+    --tch-accent-hover: red;
+    --tch-control: #7766cc;
+    --tch-name: #117743;
+    --tch-highlight: #d6bad0;
+    --tch-highlight-border: #ba9dbf;
+    --tch-greentext: #789922;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: #af0a0f;
+    --tch-code-bg: #eef2ff;
+    --tch-code-text: #000;
+    --tch-btn-border: #b7c5d9;
+    --tch-heading: #98e;
+    --tch-primary: #98e;
+    --tch-queue: #d6daf0;
+    --tch-queue-active: linear-gradient(#d6bad0, #d6bad0);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="73chan"] {
+    --tch-bg: #c9d1f6;
+    --tch-bg-image: url("backgrounds/73chan-top.png");
+    --tch-bg-pos: 50% 0;
+    --tch-bg-repeat: repeat-x;
+    --tch-text: #001466;
+    --tch-text-2: #4a5a99;
+    --tch-panel: #dfe3f8;
+    --tch-panel-2: #d6daf0;
+    --tch-panel-3: #c3cbf0;
+    --tch-chat-bg: #dfe3f8;
+    --tch-chat-image: url("backgrounds/73chan-reply.png");   /* fundo das respostas (ovos) */
+    --tch-header: #88aaee;
+    --tch-header-text: #000080;
+    --tch-header-border: #b7c5d9;
+    --tch-panel-shadow: none;
+    --tch-border: #b7c5d9;
+    --tch-accent: #0014ff;
+    --tch-accent-hover: #000080;
+    --tch-control: #0014ff;
+    --tch-name: #117743;
+    --tch-highlight: #c9d1f6;
+    --tch-highlight-border: blue;
+    --tch-greentext: #789922;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: #af0a0f;
+    --tch-code-bg: #c9d1f6;
+    --tch-code-text: #001466;
+    --tch-btn-border: #88aaee;
+    --tch-heading: #88aaee;
+    --tch-primary: #88aaee;
+    --tch-queue: #dfe3f8;
+    --tch-queue-active: linear-gradient(#c9d1f6, #c9d1f6);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="55ch"] {
+    --tch-bg: azure;
+    --tch-bg-image: url("backgrounds/55ch-favela.jpg");
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #1c2f30;
+    --tch-text-2: #5d5d5d;
+    --tch-panel: #d6f0dc;
+    --tch-panel-2: #d6f0dc;
+    --tch-panel-3: #bfe6c9;
+    --tch-chat-bg: #d6f0dc;
+    --tch-header: #ff691e;
+    --tch-header-text: #fff;
+    --tch-header-border: #631c00;
+    --tch-panel-shadow: none;
+    --tch-border: #b7d9c3;
+    --tch-accent: #1c2f30;
+    --tch-accent-hover: #e04000;
+    --tch-control: #ff691e;
+    --tch-name: #117743;
+    --tch-highlight: #bad0d6;
+    --tch-highlight-border: #9dbabf;
+    --tch-greentext: #648123;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: maroon;
+    --tch-code-bg: #bad0d6;
+    --tch-code-text: #1c2f30;
+    --tch-btn-border: #b7d9c3;
+    --tch-heading: #a0e6cb;
+    --tch-primary: #ff691e;
+    --tch-queue: #d6f0dc;
+    --tch-queue-active: linear-gradient(#bad0d6, #bad0d6);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="brchan"] {
+    --tch-bg: #ffe;
+    --tch-bg-image: url("backgrounds/brchan-bg1.png"), url("backgrounds/brchan-bg.png");
+    --tch-bg-pos: 0 0, 0 0;
+    --tch-bg-repeat: repeat-x, repeat;
+    --tch-text: #054500;
+    --tch-text-2: #52794f;
+    --tch-panel: #fbeea0;
+    --tch-panel-2: #fbf3c0;
+    --tch-panel-3: #f3e27a;
+    --tch-chat-bg: #fbeea0;
+    --tch-chat-image: url("backgrounds/brchan-td.png");      /* fundo das respostas (bananas) */
+    --tch-header: #65ab6b;
+    --tch-header-text: #054500;
+    --tch-header-border: #054500;
+    --tch-panel-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+    --tch-border: #e5d959;
+    --tch-accent: #00e;
+    --tch-accent-hover: #00990b;
+    --tch-control: #65ab6b;
+    --tch-name: maroon;
+    --tch-highlight: rgba(101, 171, 107, 0.3);
+    --tch-highlight-border: #054500;
+    --tch-greentext: #789922;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: #d00;
+    --tch-code-bg: #fbf3c0;
+    --tch-code-text: #054500;
+    --tch-btn-border: #054500;
+    --tch-heading: #65ab6b;
+    --tch-primary: #65ab6b;
+    --tch-queue: #fbeea0;
+    --tch-queue-active: linear-gradient(#f3e27a, #f3e27a);
+    --tch-font: Arial, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="27chan"] {
+    --tch-bg: #f3dc3a;
+    --tch-bg-image: url("backgrounds/27chan-fundo1.gif"), url("backgrounds/27chan-fundo2.gif");
+    --tch-bg-pos: center top, center top;
+    --tch-bg-repeat: repeat-x, repeat;
+    --tch-text: #000;
+    --tch-text-2: #5a5000;
+    --tch-panel: #fff8a8;
+    --tch-panel-2: #fff8a8;
+    --tch-panel-3: #fff584;
+    --tch-chat-bg: #fff8a8;
+    --tch-header: #fff468;
+    --tch-header-text: #001d7e;
+    --tch-header-border: #a09108;
+    --tch-panel-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+    --tch-border: #d8c300;
+    --tch-accent: #00458b;
+    --tch-accent-hover: #9e9100;
+    --tch-control: #00458b;
+    --tch-name: #117743;
+    --tch-highlight: #e6d853;
+    --tch-highlight-border: #6f0202;
+    --tch-greentext: #4b630b;
+    --tch-pinktext: #c0306a;
+    --tch-redtext: #af0a0f;
+    --tch-code-bg: #fff468;
+    --tch-code-text: #000;
+    --tch-btn-border: #d8c300;
+    --tch-heading: #fff468;
+    --tch-primary: #305900;
+    --tch-queue: #fff8a8;
+    --tch-queue-active: linear-gradient(#e6d853, #e6d853);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="magalichan"] {
+    --tch-bg: #fee9e8;
+    --tch-bg-image: url("backgrounds/magali-melancia.jpg");
+    --tch-bg-pos: center top;
+    --tch-bg-repeat: repeat;
+    --tch-text: #450000;
+    --tch-text-2: #8a4a4a;
+    --tch-panel: #fecccb;
+    --tch-panel-2: #fee9e8;
+    --tch-panel-3: #e6bebd;
+    --tch-chat-bg: #fecccb;
+    --tch-header: #fecccb;
+    --tch-header-border: #e4b7b6;
+    --tch-panel-shadow: none;
+    --tch-border: #e4b7b6;
+    --tch-accent: #193d40;
+    --tch-accent-hover: #bb5555;
+    --tch-control: #d2596e;
+    --tch-name: #c60055;
+    --tch-highlight: #cba3a2;
+    --tch-highlight-border: #b18e8e;
+    --tch-greentext: #5f7a1e;
+    --tch-pinktext: #c60055;
+    --tch-redtext: #d2596e;
+    --tch-code-bg: #fee9e8;
+    --tch-code-text: #450000;
+    --tch-btn-border: #e4b7b6;
+    --tch-heading: #fecccb;
+    --tch-primary: #d2596e;
+    --tch-queue: #fecccb;
+    --tch-queue-active: linear-gradient(#cba3a2, #cba3a2);
+    --tch-font: Georgia, serif;                    /* as respostas de la sao serifadas */
+    color-scheme: light;
+}
+
+html[data-tch-theme="realchan-escuro"] {
+    --tch-bg: #181a1b;
+    --tch-bg-image: url("backgrounds/realchan-bg.png");
+    --tch-bg-pos: center top;
+    --tch-bg-repeat: repeat;
+    --tch-text: #fff;
+    --tch-text-2: #a8a8a8;
+    --tch-panel: #141414;
+    --tch-panel-2: #101010;
+    --tch-panel-3: #1f2a22;
+    --tch-chat-bg: #141414;
+    --tch-header: #006b17;
+    --tch-header-text: #fff;
+    --tch-header-border: #00ff55;
+    --tch-panel-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+    --tch-border: #00ff55;
+    --tch-accent: #2fd160;
+    --tch-accent-hover: #fff;
+    --tch-control: #00ff55;
+    --tch-name: #fff;
+    --tch-highlight: #006b17;
+    --tch-highlight-border: #00ff55;
+    --tch-greentext: #7bff8d;
+    --tch-pinktext: #ff7bb0;
+    --tch-redtext: #ff5555;
+    --tch-code-bg: #000;
+    --tch-code-text: #7bff8d;
+    --tch-btn-border: #2d9443;
+    --tch-heading: #006b17;
+    --tch-primary: #006b17;
+    --tch-queue: #141414;
+    --tch-queue-active: linear-gradient(#006b17, #006b17);
+    --tch-font: helvetica, arial, sans-serif;
+    color-scheme: dark;
+}
+
+/* ----- Temas do lainchan (https://lainchan.org) ----- */
+
+html[data-tch-theme="poison"] {
+    --tch-bg: #140f16;
+    --tch-bg-image: none;
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #d794f2;
+    --tch-text-2: #9a72aa;
+    --tch-panel: #29202d;
+    --tch-panel-2: #29202d;
+    --tch-panel-3: #211a24;
+    --tch-chat-bg: #29202d;
+    --tch-header: #29202d;
+    --tch-header-border: #3d3043;
+    --tch-panel-shadow: none;
+    --tch-border: #3d3043;
+    --tch-accent: #32bfab;
+    --tch-accent-hover: #ededed;
+    --tch-control: #32bfab;
+    --tch-name: #d794f2;
+    --tch-highlight: #211a24;
+    --tch-highlight-border: #5e7f9f;
+    --tch-greentext: #e6e1e9;
+    --tch-pinktext: #f2a0d0;
+    --tch-redtext: #ff6f91;
+    --tch-code-bg: #140f16;
+    --tch-code-text: #e6e1e9;
+    --tch-btn-border: #3d3043;
+    --tch-heading: #29202d;
+    --tch-primary: #32bfab;
+    --tch-queue: #29202d;
+    --tch-queue-active: linear-gradient(#211a24, #211a24);
+    --tch-font: arial, helvetica, sans-serif;
+    --tch-title-font: "tch-lain", sans-serif;       /* o titulo usa a fonte lain, como la */
+    color-scheme: dark;
+}
+
+html[data-tch-theme="mono-cyber"] {
+    --tch-bg: #000;
+    --tch-bg-image: url("backgrounds/cyber-bg.png");
+    --tch-bg-pos: top;
+    --tch-bg-repeat: repeat;
+    --tch-bg-attach: fixed;
+    --tch-text: #61ce3c;
+    --tch-text-2: #989898;
+    --tch-panel: #2b2b2b;
+    --tch-panel-2: #1a1a1a;
+    --tch-panel-3: #383838;
+    --tch-chat-bg: #2b2b2b;
+    --tch-header: #2e8b57;
+    --tch-header-text: #fff;
+    --tch-header-border: #989898;
+    --tch-panel-shadow: 3px 5px #2e8b57;
+    --tch-border: #2e8b57;
+    --tch-accent: #c80b63;
+    --tch-accent-hover: #ff0000;
+    --tch-control: #2e8b57;
+    --tch-name: #989898;
+    --tch-highlight: #2b2b2b;
+    --tch-highlight-border: #93e0e3;
+    --tch-greentext: #93e0e3;
+    --tch-pinktext: #c80b63;
+    --tch-redtext: #cc0000;
+    --tch-code-bg: #1a1a1a;
+    --tch-code-text: #61ce3c;
+    --tch-btn-border: #989898;
+    --tch-heading: #2e8b57;
+    --tch-primary: #7b68ee;
+    --tch-queue: #2b2b2b;
+    --tch-queue-active: linear-gradient(#383838, #383838);
+    --tch-font: "Lucida Console", Monaco, monospace;
+    color-scheme: dark;
+}
+
+html[data-tch-theme="greendark"] {
+    --tch-bg: #1b1b1b;
+    --tch-bg-image: none;
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #c0c0c0;
+    --tch-text-2: #888;
+    --tch-panel: #222;
+    --tch-panel-2: #222;
+    --tch-panel-3: #2c2c2c;
+    --tch-chat-bg: #222;
+    --tch-header: #222;
+    --tch-header-text: #0df211;
+    --tch-header-border: #333;
+    --tch-panel-shadow: none;
+    --tch-border: #333;
+    --tch-accent: #008080;
+    --tch-accent-hover: #2daebf;
+    --tch-control: #2daebf;
+    --tch-name: #0df211;
+    --tch-highlight: #2c2c2c;
+    --tch-highlight-border: #2daebf;
+    --tch-greentext: #8fbf3f;
+    --tch-pinktext: #ff69b4;
+    --tch-redtext: #ff69b4;
+    --tch-code-bg: #111;
+    --tch-code-text: #c0c0c0;
+    --tch-btn-border: #444;
+    --tch-heading: #222;
+    --tch-primary: #007d9a;
+    --tch-queue: #222;
+    --tch-queue-active: linear-gradient(#2c2c2c, #2c2c2c);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: dark;
+}
+
+/* Fonte "lain" (do tema fauux do lainchan); o navegador so baixa se alguem usar */
+@font-face {
+    font-family: "tch-lain";
+    src: url("fonts/lain.woff") format("woff");
+    font-display: swap;
+}
+
 /* VHS: a mesma textura de "chuvisco" animada do tchan.lol, por cima da pagina
    (o "Glitchless" nao tem) */
 html[data-tch-theme="vhs"] body::before,
@@ -260,8 +562,13 @@ html[data-tch-theme="vhs"] body::after { left: -32px; animation: tch-scan-right 
 
 /* ===================== Pagina ===================== */
 
+/* Propriedades separadas: assim um tema pode ter duas camadas de fundo (ex.: BRchan, 27chan) */
 body {
-    background: var(--tch-bg) var(--tch-bg-image) var(--tch-bg-pos, 0 0) var(--tch-bg-repeat, repeat);
+    background-color: var(--tch-bg);
+    background-image: var(--tch-bg-image);
+    background-position: var(--tch-bg-pos, 0 0);
+    background-repeat: var(--tch-bg-repeat, repeat);
+    background-attachment: var(--tch-bg-attach, scroll);
     color: var(--tch-text);
     font-family: var(--tch-font);
 }
@@ -283,6 +590,7 @@ footer { display: none; }
 }
 .navbar-inverse .navbar-brand {
     color: var(--tch-accent);
+    font-family: var(--tch-title-font, inherit);
     font-weight: bold;
     text-shadow: 0 0 5px color-mix(in srgb, var(--tch-accent) 30%, transparent);
 }
@@ -324,15 +632,16 @@ footer { display: none; }
 #videowrap-header,
 #plmeta {
     background: var(--tch-header);
-    color: var(--tch-text);
+    color: var(--tch-header-text, var(--tch-text));
     border: 2px groove var(--tch-header-border);
 }
 
-#userlist { background: var(--tch-panel); }
+#userlist { background: var(--tch-panel) var(--tch-chat-image, none); }
 
 .messagebuffer,
 #messagebuffer {
     background-color: var(--tch-chat-bg);
+    background-image: var(--tch-chat-image, none);   /* 73chan, BRchan: textura das respostas */
     color: var(--tch-text);
 }
 
@@ -353,7 +662,7 @@ footer { display: none; }
     color: var(--tch-text);
     border-color: var(--tch-border);
 }
-.modal-header { background: var(--tch-header); }
+.modal-header { background: var(--tch-header); color: var(--tch-header-text, var(--tch-text)); }
 .close { color: var(--tch-text); text-shadow: none; opacity: 0.7; }
 
 .nav-tabs { border-bottom-color: var(--tch-border); }
@@ -435,7 +744,7 @@ select.form-control {
 /* Rotulo ao lado de campos (ex.: "Guest login") */
 .input-group-addon {
     background: var(--tch-header) none;
-    color: var(--tch-text);
+    color: var(--tch-header-text, var(--tch-text));
     border-color: var(--tch-border);
     text-shadow: none;
 }
