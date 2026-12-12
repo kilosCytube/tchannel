@@ -7,6 +7,7 @@ import ImageUploader from "./modules/imageUploader.js";
 import ChatEmbeds from "./modules/chatEmbeds.js";
 import ChatId from "./modules/chatId.js"; 
 import ChatReply from "./modules/chatReply.js"; // <--- Novo
+import ProfileImages from "./modules/profileImages.js";
 
 window.TChannel = {
     initialized: false,
@@ -27,6 +28,7 @@ window.TChannel = {
         ChatId.init();         // Gera IDs (Importante vir antes do Reply)
         ChatReply.init();      // Usa os IDs para criar botões
         ChatEmbeds.init();
+        ProfileImages.init();  // Fotos de perfil via proxy (protege o IP)
     }
 };
 
