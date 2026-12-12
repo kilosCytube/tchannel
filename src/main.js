@@ -9,6 +9,8 @@ import ChatExtras from "./modules/chatExtras.js";
 import ProfileImages from "./modules/profileImages.js";
 import DriveLinks from "./modules/driveLinks.js";
 import Settings, { applyEarly } from "./modules/settings.js";
+import ModPanel from "./modules/modPanel.js";
+import EmotePins from "./modules/emotePins.js";
 
 applyEarly(); // tema e tamanhos escolhidos no menu, antes de a pagina terminar de montar
 
@@ -34,6 +36,8 @@ window.TChannel = {
         ChatExtras.init();     // Nao lidas, spoilers, clicar no nome (depois do Reply: ve os destaques)
         ProfileImages.init();  // Fotos de perfil via proxy (protege o IP)
         Settings.init();       // Engrenagem ao lado de "Emote List" (depois do ProfileImages: usa as fotos ja protegidas)
+        ModPanel.init();       // Bandeira ao lado da engrenagem, so para moderadores
+        EmotePins.init();      // Abas "Todos" / "Fixados" na Emote List
     }
 };
 
