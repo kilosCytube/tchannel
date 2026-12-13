@@ -11,7 +11,7 @@
 //   que nao sao lider podem "Virar lider e pausar" (confirmando)
 // SEGURANCA: ".pausar-fim" so vale se quem mandou for moderador ou o lider
 // (conferido na lista de usuarios, que vem do servidor).
-import { getMessageSpan, watchChatLines, injectStyle, emitChat, myName, insertAboveChatInput, isThrottled, userRank } from "./chatCore.js";
+import { getMessageSpan, watchChatLines, injectStyle, emitChat, myName, insertAboveChatInput, isThrottled, userRank, localMessage } from "./chatCore.js";
 import { utcSecondFromTime } from "./chatId.js";
 
 const LINE = /^\s*\.pausar\s*$/i;
@@ -229,6 +229,10 @@ function addButton() {
     btn.innerHTML = '<span class="glyphicon glyphicon-pause"></span><span class="tch-pause-count"></span>';
     btn.setAttribute("aria-label", "Pedir pausa");
     btn.addEventListener("click", () => {
+        if (!myName()) {
+            localMessage("Escolha um nome (ou entre na sua conta) para pedir pausa.");
+            return;
+        }
         if (!requestPause()) {
             btn.classList.add("disabled");
             setTimeout(() => btn.classList.remove("disabled"), 800);

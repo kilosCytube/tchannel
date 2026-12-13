@@ -442,7 +442,7 @@ function buildPanel() {
         checkbox("Recolher mensagens muito longas", s.collapseLong, v => updateSettings({ collapseLong: v })),
         checkbox("Miniaturas na fila de videos", s.queueThumbs, v => updateSettings({ queueThumbs: v })),
         el("div", { className: "tch-set-row" }, [el("span", { textContent: "Imagens" }), select(imageModes, getImageMode(), v => setImageMode(v))]),
-        el("p", { className: "tch-set-note", textContent: "O modo de imagens vale para as proximas imagens (ou recarregue a pagina)." })
+        el("p", { className: "tch-set-note", textContent: "O Modo SFW esconde na hora as imagens que ja estao no chat." })
     ]));
 
     const notifyNote = el("p", { className: "tch-set-note" });

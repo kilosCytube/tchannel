@@ -121,11 +121,20 @@ function placeDivider(node) {
     node.parentNode.insertBefore(divider, node);
 }
 
+// Linhas que outros modulos escondem (+1 da pausa, correcao de edicao, .pausar-fim)
+const HIDDEN_LINE = ".tch-pause-dup, .tch-pause-end, .tch-edit-source";
+
 function countUnread(node) {
     if (!watching || isFocused() || isServerWhisper(node)) return;
     if (!getSetting("notify")) return; // desligado no menu de configuracoes
     const me = myName().toLowerCase();
     if (me && (node.dataset.msgUser || "").toLowerCase() === me) return; // suas proprias mensagens
+    // a pausa e a edicao marcam a linha depois deste modulo: confere logo em seguida
+    setTimeout(() => countLine(node), 0);
+}
+
+function countLine(node) {
+    if (!node.isConnected || node.matches(HIDDEN_LINE) || isFocused()) return;
 
     if (!unread.dividerPlaced) {
         placeDivider(node);

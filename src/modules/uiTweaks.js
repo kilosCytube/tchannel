@@ -190,7 +190,7 @@ function makeChatMultiline() {
                     if (window.CHATHIST && window.CHATHISTIDX > 0) {
                         ev.preventDefault();
                         window.CHATHISTIDX--;
-                        $(this).val(window.CHATHIST[window.CHATHISTIDX]);
+                        $(this).val(window.CHATHIST[window.CHATHISTIDX]); this.dispatchEvent(new Event("input", { bubbles: true }));
                     }
                 }
                 // [SETA BAIXO] Histórico Próximo (so com o cursor na ultima linha)
@@ -198,10 +198,10 @@ function makeChatMultiline() {
                     if (window.CHATHIST && window.CHATHISTIDX < window.CHATHIST.length - 1) {
                         ev.preventDefault();
                         window.CHATHISTIDX++;
-                        $(this).val(window.CHATHIST[window.CHATHISTIDX]);
+                        $(this).val(window.CHATHIST[window.CHATHISTIDX]); this.dispatchEvent(new Event("input", { bubbles: true }));
                     } else if (window.CHATHIST) {
                         window.CHATHISTIDX = window.CHATHIST.length;
-                        $(this).val("");
+                        $(this).val(""); this.dispatchEvent(new Event("input", { bubbles: true }));
                     }
                 }
             });

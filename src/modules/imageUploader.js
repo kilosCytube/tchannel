@@ -188,6 +188,11 @@ function imageFiles(list) {
 /** Envia as imagens em sequencia e poe ".embed <link>" de cada uma na caixa de texto. */
 function startUpload(files, chatInput) {
     if (!files.length || !chatInput) return;
+    // visitante sem nome: a caixa do CyTube fica desligada e o envio liberaria ela
+    if (chatInput.disabled && !busy) {
+        localMessage("Escolha um nome (ou entre na sua conta) para mandar imagens.");
+        return;
+    }
     if (busy) {
         localMessage("Espere o envio atual terminar.");
         return;

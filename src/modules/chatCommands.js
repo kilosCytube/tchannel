@@ -63,6 +63,7 @@ const commands = {
                         const count = parseInt(match[2]);
                         const faces = parseInt(match[3]);
 
+                        if (count < 1 || faces < 2) return localMessage("Erro: use pelo menos 1 dado com 2 lados (ex: 1d6).");
                         if (count > 50) return localMessage("Erro: Muitos dados (max 50).");
                         if (faces > 1000) return localMessage("Erro: Lados demais (max 1000).");
 
@@ -92,10 +93,11 @@ const commands = {
                     }
                 }
 
+                if (!details.some(d => /d/.test(d))) return localMessage("Uso: .roll 1d20, .roll 2d6+5, .roll 100 ou .roll 1 10");
                 let detailsText = details.join(" ");
                 if (detailsText.startsWith("+ ")) detailsText = detailsText.substring(2);
 
-                emitChat(`/me 🎲 **${total}** ⇐ ${detailsText}`);
+                emitChat(`/me 🎲 *${total}* ⇐ ${detailsText}`);
                 return;
             }
 
@@ -103,13 +105,15 @@ const commands = {
             let min = parseInt(params[0]);
             let max = parseInt(params[1]);
 
+            // ".roll 100" = de 0 a 100
+            if (!isNaN(min) && isNaN(max)) { max = min; min = 0; }
             if (isNaN(min)) min = 0;
             if (isNaN(max)) max = 100;
 
             if (min > max) return localMessage("Erro: Min > Max.");
 
             const result = Math.floor(Math.random() * (max - min + 1)) + min;
-            emitChat(`/me 🎲 Sorteio [${min}-${max}]: **${result}**`);
+            emitChat(`/me 🎲 Sorteio [${min}-${max}]: *${result}*`);
         }
     },
 
@@ -170,7 +174,7 @@ const commands = {
             else if (porcentagem < 90) msgFim = "🔥 Ta esquentando!";
             else msgFim = "💖 E o destino!";
 
-            emitChat(`/me 💘 Compatibilidade [${nomes}]: **${porcentagem}%** ${msgFim}`);
+            emitChat(`/me 💘 Compatibilidade [${nomes}]: *${porcentagem}%* ${msgFim}`);
         }
     },
 
@@ -205,7 +209,11 @@ const commands = {
                 if (!expressao) return localMessage("Digite uma conta valida.");
 
                 const resultado = new Function('return ' + expressao)();
-                emitChat(`/me 🧮 Calculou: ${expressao} = **${resultado}**`);
+                if (typeof resultado !== "number" || !isFinite(resultado)) return localMessage("Essa conta nao tem resultado (divisao por zero?).");
+                const bonito = Number.isInteger(resultado) ? resultado : Number(resultado.toPrecision(12));
+                // "*" no texto viraria negrito no chat: mostra × e ÷
+                const conta = expressao.replace(/\*/g, "×").replace(/\//g, "÷");
+                emitChat(`/me 🧮 Calculou: ${conta} = *${bonito}*`);
             } catch (e) {
                 localMessage("Erro na conta. Use apenas numeros e + - * /");
             }
@@ -228,7 +236,7 @@ const commands = {
             const mode = Object.prototype.hasOwnProperty.call(IMAGE_MODES, choice) ? IMAGE_MODES[choice] : null;
             if (!mode) return localMessage("Use: .imagens mostrar | sfw");
             if (!setImageMode(mode)) return localMessage("Nao foi possivel salvar a opcao neste navegador.");
-            localMessage(`Imagens: ${names[mode]}. Vale para as proximas imagens.`);
+            localMessage(`Imagens: ${names[mode]}.`);
         }
     },
 

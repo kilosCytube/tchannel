@@ -102,6 +102,12 @@ function beforeSubmit(text) {
     return `.editar ${id} ${text.replace(/\s*\n\s*/g, " ").trim()}`;
 }
 
+/** Mensagem comum (nao /me, nao comando, nao nota do script): so essas podem ser editadas. */
+function editableSpan(span) {
+    return !span.classList.contains("action") && !span.closest(".tch-pause-line") &&
+        !/^\s*\./.test(span.textContent) && !span.querySelector(".tch-mod-note");
+}
+
 function addEditButton(node) {
     const me = myName();
     if (!me || node.dataset.msgUser !== me || !node.dataset.msgId || node.querySelector(".tch-edit-btn")) return;
@@ -109,8 +115,8 @@ function addEditButton(node) {
     const left = EDIT_WINDOW_S - secDiff(nowUtcSecond(), sec);
     if (!isFinite(sec) || left <= 5) return;
     const span = getMessageSpan(node);
-    // comandos (.pausar, .ocultar...) viram notas: nao sao editaveis
-    if (!span || /^\s*\./.test(span.textContent) || span.querySelector(".tch-mod-note")) return;
+    // comandos (.pausar, .ocultar...) viram notas e /me (resultado de .roll etc.) nao pode ser trocado
+    if (!span || !editableSpan(span)) return;
     const btn = el("button", { type: "button", className: "tch-edit-btn tch-ui", textContent: "✎", title: "Editar (por 3 minutos)" });
     btn.addEventListener("click", ev => { ev.stopPropagation(); startEdit(node); });
     span.insertAdjacentElement("afterend", btn);
@@ -129,7 +135,9 @@ function handleEditLine(node) {
     const ok = target && target !== node && author && target.dataset.msgUser === author &&
         secDiff(Number(node.dataset.utcSecond), Number(target.dataset.utcSecond)) <= EDIT_WINDOW_S &&
         secDiff(Number(node.dataset.utcSecond), Number(target.dataset.utcSecond)) >= 0;
-    if (!ok) return false; // fica como texto normal
+    const targetSpan = ok ? getMessageSpan(target) : null;
+    // /me (dados, .roll), pedidos de pausa e notas de moderacao nao podem ser trocados
+    if (!targetSpan || !editableSpan(targetSpan)) return false; // fica como texto normal
     node.dataset.editDone = "true";
     // tira o prefixo ".editar 123456 " do inicio (o resto ja veio formatado e escapado pelo servidor)
     let remove = m[0].length;
@@ -140,13 +148,13 @@ function handleEditLine(node) {
         t.nodeValue = t.nodeValue.slice(cut);
         remove -= cut;
     }
-    const targetSpan = getMessageSpan(target);
-    if (targetSpan) {
-        targetSpan.replaceChildren(...Array.from(span.childNodes));
-        if (!target.querySelector(".tch-edited")) targetSpan.insertAdjacentElement("afterend", el("span", { className: "tch-edited tch-ui", textContent: "(editado)" }));
-        delete targetSpan.dataset.longDone;
-        collapseLong(target);
-    }
+    targetSpan.replaceChildren(...Array.from(span.childNodes));
+    if (!target.querySelector(".tch-edited")) targetSpan.insertAdjacentElement("afterend", el("span", { className: "tch-edited tch-ui", textContent: "(editado)" }));
+    // recolher de novo do zero (sem botao "mostrar mais" repetido)
+    target.querySelectorAll(":scope > .tch-more").forEach(b => b.remove());
+    targetSpan.classList.remove("tch-long");
+    delete targetSpan.dataset.longDone;
+    collapseLong(target);
     node.classList.add("tch-edit-source");
     keepChatAtBottom();
     return true;
@@ -199,7 +207,10 @@ function collapseLong(node) {
     const span = getMessageSpan(node);
     if (!span || span.dataset.longDone) return;
     span.dataset.longDone = "true";
-    const long = span.textContent.length > LONG_CHARS || span.querySelectorAll("br").length >= 6;
+    // O CyTube corta mensagens em 320 caracteres: no chat estreito (ou celular) elas
+    // ja ficam altas, entao vale a altura na tela, nao so a contagem de letras
+    const long = span.textContent.length > LONG_CHARS || span.querySelectorAll("br").length >= 6 ||
+        span.getBoundingClientRect().height > LONG_PX + 30;
     if (!long || span.querySelector(".chat-embed-container, img")) return;
     span.classList.add("tch-long");
     const more = el("button", { type: "button", className: "tch-more tch-ui", textContent: "mostrar mais ▾" });
@@ -297,7 +308,9 @@ export function fillNames() {
     for (const line of buf.children) {
         if (line.matches(HIDDEN_LINE) || line.style.display === "none") continue;
         const user = line.dataset.msgUser;
-        if (!user || line.classList.contains("tch-pause-line") || isServerWhisper(line)) { prev = null; continue; }
+        // /me ("Fulano rolou...") ja traz o nome no proprio texto
+        if (!user || line.classList.contains("tch-pause-line") || isServerWhisper(line) ||
+            line.querySelector(":scope > .action")) { prev = null; continue; }
         if (nameShown(line)) { prev = user; continue; }
         if (user !== prev && !line.querySelector(".tch-name-fill")) {
             const strong = el("strong", { className: "username", textContent: user + ": " });

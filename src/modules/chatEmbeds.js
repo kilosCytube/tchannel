@@ -73,6 +73,7 @@ export function getImageMode() {
 export function setImageMode(mode) {
     if (!["show", "click"].includes(mode)) return false;
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) { return false; }
+    try { refreshImageMode(); } catch (e) { console.error("[ChatEmbeds]", e); }
     return true;
 }
 
@@ -185,16 +186,21 @@ function addHideButton(container, msgId) {
     container.appendChild(btn);
 }
 
+// De onde veio cada imagem/botao no chat, para trocar o modo sem recarregar a pagina
+const embedMeta = new WeakMap(); // elemento -> { url, blurred, msgId }
+
 /** O que vai no lugar do link: a imagem, um botao "mostrar imagem" ou um aviso. */
 function createEmbed(url, { blurred, msgId }) {
     if (!proxiedImageUrl(url, DISPLAY_SIZE)) return null; // link que nao e http(s): fica como esta
     const mode = getImageMode();
+    const meta = { url, blurred, msgId };
 
     const make = (blur) => {
         const img = createImage(url, { blurred: blur });
         if (img) {
             img.dataset.embedOf = msgId || "";
             addHideButton(img, msgId);
+            embedMeta.set(img, meta);
         }
         return img;
     };
@@ -208,9 +214,27 @@ function createEmbed(url, { blurred, msgId }) {
             const img = make(false); // quem escolheu clicar ja decidiu ver
             if (img) btn.replaceWith(img);
         });
+        embedMeta.set(btn, meta);
         return btn;
     }
     return make(blurred);
+}
+
+/**
+ * Aplica o modo atual as imagens que ja estao no chat: no Modo SFW elas somem
+ * na hora (viram "clique para ver"); em "Mostrar" os botoes viram imagens.
+ */
+export function refreshImageMode() {
+    const sfw = getImageMode() === "click";
+    const sel = sfw ? "#messagebuffer .chat-embed-container" : "#messagebuffer button.tch-embed-placeholder";
+    let changedAny = false;
+    document.querySelectorAll(sel).forEach(old => {
+        const meta = embedMeta.get(old);
+        if (!meta || (meta.msgId && hiddenIds.has(meta.msgId))) return;
+        const fresh = createEmbed(meta.url, meta);
+        if (fresh) { old.replaceWith(fresh); changedAny = true; }
+    });
+    if (changedAny && window.SCROLLCHAT && typeof window.scrollChat === "function") window.scrollChat();
 }
 
 // ---------- registro (para o painel de moderacao) ----------
