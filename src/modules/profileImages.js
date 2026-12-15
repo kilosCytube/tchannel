@@ -11,6 +11,7 @@
 // Trocar o src depois que a <img> aparece seria tarde: o navegador ja comecou
 // a baixar o link original.
 import { proxiedImageUrl } from "./imageProxy.js";
+import { getSetting } from "./settingsStore.js";
 
 const PROFILE_SIZE = { w: 200, h: 200 };
 
@@ -42,6 +43,56 @@ function sanitizeProfile(div) {
     }
 }
 
+// ---------- foto na lista de usuarios ----------
+// O formatUserlistItem do CyTube usa os filhos [0] (icones) e [1] (nome) do item,
+// entao a foto entra DENTRO do span de icones, que ele limpa e refaz a cada mudanca.
+
+let listAvatars = getSetting("userlistAvatars") !== false;
+
+function decorateItem($div) {
+    const icon = $div.children()[0];
+    if (!icon) return;
+    const old = icon.querySelector(".tch-ul-avatar");
+    if (old) old.remove();
+    if (!listAvatars) return;
+    const profile = $div.data("profile");
+    const url = profile && profile.image && generated.has(profile.image) ? profile.image : "";
+    const name = String($div.data("name") || "");
+    let el;
+    if (url) {
+        el = document.createElement("img");
+        el.alt = "";
+        el.loading = "lazy";
+        el.decoding = "async";
+        el.referrerPolicy = "no-referrer";
+        el.src = url; // sempre o link do wsrv.nl montado por nos
+        el.addEventListener("error", () => { el.replaceWith(initialBadge(name)); });
+    } else {
+        el = initialBadge(name);
+    }
+    el.classList.add("tch-ul-avatar");
+    icon.insertBefore(el, icon.firstChild);
+}
+
+/** Sem foto: um circulo com a inicial do nome (mantem os nomes alinhados). */
+function initialBadge(name) {
+    const b = document.createElement("span");
+    b.className = "tch-ul-avatar tch-ul-initial";
+    b.textContent = (name.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
+    b.setAttribute("aria-hidden", "true");
+    return b;
+}
+
+/** Liga ou desliga as fotos na lista de usuarios (menu de configuracoes). */
+export function setUserlistAvatars(on) {
+    on = !!on;
+    const shown = !!document.querySelector("#userlist .tch-ul-avatar");
+    if (on === listAvatars && on === shown) return;
+    listAvatars = on;
+    if (!window.jQuery) return;
+    window.jQuery("#userlist .userlist_item").each(function () { decorateItem(window.jQuery(this)); });
+}
+
 /** Em caso de erro, melhor ficar sem foto do que mostrar o link original. */
 function removeProfileImage(div) {
     try {
@@ -66,7 +117,9 @@ function init() {
             console.error("[ProfileImages] Erro ao proteger foto de perfil:", e);
             removeProfileImage($div);
         }
-        return original.apply(this, arguments);
+        const result = original.apply(this, arguments);
+        try { decorateItem($div); } catch (e) { console.error("[ProfileImages] Erro na foto da lista:", e); }
+        return result;
     };
     wrapped.__tchannelProfiles = true;
     window.formatUserlistItem = wrapped;
