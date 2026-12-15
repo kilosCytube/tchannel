@@ -1,0 +1,950 @@
+/* css/tchannel.css
+ *
+ * Estilo do canal. Carregado pelo CSS do canal no CyTube com:
+ *   @import url("https://cdn.jsdelivr.net/gh/kilosCytube/tchannel@<COMMIT>/css/tchannel.css");
+ * Assim funciona mesmo para quem nao permite o JavaScript do canal
+ * (essas pessoas ficam sempre com o tema Chika).
+ *
+ * Todas as cores vem das variaveis --tch-*. O tema Chika e o padrao; os outros
+ * vem do tchan.lol, do 1500chan e do lainchan, com as cores copiadas de la.
+ * O menu de configuracoes (src/modules/settings.js) escolhe o tema com
+ * <html data-tch-theme="..."> e pode trocar a fonte (--tch-font).
+ *
+ * Imagens de fundo e a fonte "lain" ficam em css/backgrounds/ e css/fonts/ (copias,
+ * servidas pelo jsDelivr junto com este arquivo); a do Chika passa pelo wsrv.nl.
+ * Quem assiste nunca carrega nada direto de outro site.
+ */
+
+/* ===================== Temas ===================== */
+
+/* Chika: padrao (tambem para quem nao tem o JavaScript, sem data-tch-theme) */
+html:not([data-tch-theme]),
+html[data-tch-theme="chika"] {
+    --tch-bg: #140e10;
+    --tch-bg-image: url("https://wsrv.nl/?url=https%3A%2F%2Ffiles.horriblecodes.org%2FIz0mE0Fu.png&n=-1");
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: hsl(342, 30%, 71%);
+    --tch-text-2: hsl(342, 15%, 55%);
+    --tch-panel: #241c1e;
+    --tch-panel-2: #1e1415;
+    --tch-panel-3: #2b1d1f;
+    --tch-chat-bg: #140e10;
+    --tch-header: #241c1e;
+    --tch-header-border: #582d3d;
+    --tch-panel-shadow: none;
+    --tch-well: #1e1415;            /* so o Chika: caixa de avisos igual ao CSS antigo */
+    --tch-well-border: #99719c;
+    --tch-border: #582d3d;
+    --tch-accent: palevioletred;
+    --tch-accent-hover: #ffb3cc;
+    --tch-control: palevioletred;   /* sliders e caixas de marcar */
+    --tch-name: #ff7373;
+    --tch-highlight: #3a282f;
+    --tch-highlight-border: #aa00a9;
+    --tch-greentext: #57a773;
+    --tch-pinktext: #e5788f;
+    --tch-redtext: #d42617;
+    --tch-code-bg: #000;
+    --tch-code-text: hsl(342, 100%, 90%);
+    --tch-btn-border: #99719c;
+    --tch-heading: #623043;
+    --tch-primary: #ff6090;
+    --tch-queue: #120d0d;
+    --tch-queue-active: linear-gradient(#3a282f, #5a3c48, #7a5263, #a26e84);
+    --tch-font: Arial, sans-serif;
+    color-scheme: dark;
+}
+
+html[data-tch-theme="tomorrow"] {
+    --tch-bg: #1d1f21;
+    --tch-bg-image: none;
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #c5c8c6;
+    --tch-text-2: #969997;
+    --tch-panel: #282a2e;
+    --tch-panel-2: #282a2e;
+    --tch-panel-3: #373b41;
+    --tch-chat-bg: #282a2e;
+    --tch-header: #3c3c3c;
+    --tch-header-border: #535353;
+    --tch-panel-shadow: none;
+    --tch-border: #333;
+    --tch-accent: #81a2be;
+    --tch-accent-hover: #5f89ac;
+    --tch-control: #81a2be;
+    --tch-name: #c5c8c6;
+    --tch-highlight: #1d1d21;
+    --tch-highlight-border: #111;
+    --tch-greentext: #b5bd68;
+    --tch-pinktext: #ff718a;
+    --tch-redtext: #cc6666;
+    --tch-code-bg: #1d1d21;
+    --tch-code-text: #c5c8c6;
+    --tch-btn-border: #969997;
+    --tch-heading: #3c3c3c;
+    --tch-primary: #000;
+    --tch-queue: #282a2e;
+    --tch-queue-active: linear-gradient(#1d1d21, #1d1d21);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: dark;
+}
+
+html[data-tch-theme="cafe"] {
+    --tch-bg: #ebe5b5;
+    --tch-bg-image: url("backgrounds/cafe.jpg");
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #161616;
+    --tch-text-2: #2b2b2b;
+    --tch-panel: rgba(149, 177, 149, 0.5);            /* --post-background (transparente: o fundo aparece) */
+    --tch-panel-2: #c1cca6;                           /* --post-background-opaque */
+    --tch-panel-3: rgba(149, 177, 149, 0.8);
+    --tch-chat-bg: rgba(149, 177, 149, 0.5);
+    --tch-header: #65ab6b;                            /* --settings-header-color */
+    --tch-header-border: #c1cca6;                     /* --post-block-border-color */
+    --tch-panel-shadow: 0 1px #d2d8bb, 0 0 5px rgba(0, 0, 0, 0.125);
+    --tch-border: #65ab6b;                            /* --separator / --catalog-cell-border */
+    --tch-accent: black;
+    --tch-accent-hover: red;
+    --tch-control: #65ab6b;
+    --tch-name: #ce306a;
+    --tch-highlight: #c1cca6;                         /* --post-op-highlight */
+    --tch-highlight-border: #65ab6b;
+    --tch-greentext: #789922;
+    --tch-pinktext: #ff3155;
+    --tch-redtext: #cc1105;
+    --tch-code-bg: #c1cca6;
+    --tch-code-text: #161616;
+    --tch-btn-border: #65ab6b;
+    --tch-heading: #65ab6b;
+    --tch-primary: #65ab6b;
+    --tch-queue: rgba(149, 177, 149, 0.5);
+    --tch-queue-active: linear-gradient(#c1cca6, #c1cca6);
+    --tch-font: sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="vhs"],
+html[data-tch-theme="vhs-glitchless"] {
+    --tch-bg: #1a1a1a;
+    --tch-bg-image: url("backgrounds/vhs.png");
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #a0a0a0;
+    --tch-text-2: #777777;
+    --tch-panel: #202020;
+    --tch-panel-2: #202020;
+    --tch-panel-3: #2a2a2a;
+    --tch-chat-bg: #202020;
+    --tch-header: #3c3c3c;
+    --tch-header-border: #535353;
+    --tch-panel-shadow: none;
+    --tch-border: #101010;
+    --tch-accent: white;
+    --tch-accent-hover: #a0a0a0;
+    --tch-control: #a0a0a0;
+    --tch-name: #c5c8c6;
+    --tch-highlight: #111;
+    --tch-highlight-border: #111;
+    --tch-greentext: #b5bd68;
+    --tch-pinktext: #ff718a;
+    --tch-redtext: #cc6666;
+    --tch-code-bg: #111;
+    --tch-code-text: #c5c8c6;
+    --tch-btn-border: #777777;
+    --tch-heading: #3c3c3c;
+    --tch-primary: #000;
+    --tch-queue: #202020;
+    --tch-queue-active: linear-gradient(#111, #111);
+    --tch-font: "trebuchet ms", Tahoma, Verdana, Arial, sans-serif;
+    color-scheme: dark;
+}
+
+/* ----- Temas do 1500chan (https://1500chan.org/$/) ----- */
+
+html[data-tch-theme="yotsuba-b"] {
+    --tch-bg: #eef2ff;
+    --tch-bg-image: url("backgrounds/yotsubab-fade.png");
+    --tch-bg-pos: 50% 0;
+    --tch-bg-repeat: repeat-x;
+    --tch-text: #000;
+    --tch-text-2: #707070;
+    --tch-panel: #d6daf0;                 /* div.post.reply */
+    --tch-panel-2: #d6daf0;
+    --tch-panel-3: #c3c8e6;
+    --tch-chat-bg: #d6daf0;
+    --tch-header: #98e;                   /* form table tr th */
+    --tch-header-border: #b7c5d9;
+    --tch-panel-shadow: none;
+    --tch-border: #b7c5d9;
+    --tch-accent: #34345c;
+    --tch-accent-hover: red;
+    --tch-control: #7766cc;
+    --tch-name: #117743;
+    --tch-highlight: #d6bad0;
+    --tch-highlight-border: #ba9dbf;
+    --tch-greentext: #789922;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: #af0a0f;
+    --tch-code-bg: #eef2ff;
+    --tch-code-text: #000;
+    --tch-btn-border: #b7c5d9;
+    --tch-heading: #98e;
+    --tch-primary: #98e;
+    --tch-queue: #d6daf0;
+    --tch-queue-active: linear-gradient(#d6bad0, #d6bad0);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="73chan"] {
+    --tch-bg: #c9d1f6;
+    --tch-bg-image: url("backgrounds/73chan-top.png");
+    --tch-bg-pos: 50% 0;
+    --tch-bg-repeat: repeat-x;
+    --tch-text: #001466;
+    --tch-text-2: #4a5a99;
+    --tch-panel: #dfe3f8;
+    --tch-panel-2: #d6daf0;
+    --tch-panel-3: #c3cbf0;
+    --tch-chat-bg: #dfe3f8;
+    --tch-chat-image: url("backgrounds/73chan-reply.png");   /* fundo das respostas (ovos) */
+    --tch-header: #88aaee;
+    --tch-header-text: #000080;
+    --tch-header-border: #b7c5d9;
+    --tch-panel-shadow: none;
+    --tch-border: #b7c5d9;
+    --tch-accent: #0014ff;
+    --tch-accent-hover: #000080;
+    --tch-control: #0014ff;
+    --tch-name: #117743;
+    --tch-highlight: #c9d1f6;
+    --tch-highlight-border: blue;
+    --tch-greentext: #789922;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: #af0a0f;
+    --tch-code-bg: #c9d1f6;
+    --tch-code-text: #001466;
+    --tch-btn-border: #88aaee;
+    --tch-heading: #88aaee;
+    --tch-primary: #88aaee;
+    --tch-queue: #dfe3f8;
+    --tch-queue-active: linear-gradient(#c9d1f6, #c9d1f6);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="55ch"] {
+    --tch-bg: azure;
+    --tch-bg-image: url("backgrounds/55ch-favela.jpg");
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #1c2f30;
+    --tch-text-2: #5d5d5d;
+    --tch-panel: #d6f0dc;
+    --tch-panel-2: #d6f0dc;
+    --tch-panel-3: #bfe6c9;
+    --tch-chat-bg: #d6f0dc;
+    --tch-header: #ff691e;
+    --tch-header-text: #fff;
+    --tch-header-border: #631c00;
+    --tch-panel-shadow: none;
+    --tch-border: #b7d9c3;
+    --tch-accent: #1c2f30;
+    --tch-accent-hover: #e04000;
+    --tch-control: #ff691e;
+    --tch-name: #117743;
+    --tch-highlight: #bad0d6;
+    --tch-highlight-border: #9dbabf;
+    --tch-greentext: #648123;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: maroon;
+    --tch-code-bg: #bad0d6;
+    --tch-code-text: #1c2f30;
+    --tch-btn-border: #b7d9c3;
+    --tch-heading: #a0e6cb;
+    --tch-primary: #ff691e;
+    --tch-queue: #d6f0dc;
+    --tch-queue-active: linear-gradient(#bad0d6, #bad0d6);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="brchan"] {
+    --tch-bg: #ffe;
+    --tch-bg-image: url("backgrounds/brchan-bg1.png"), url("backgrounds/brchan-bg.png");
+    --tch-bg-pos: 0 0, 0 0;
+    --tch-bg-repeat: repeat-x, repeat;
+    --tch-text: #054500;
+    --tch-text-2: #52794f;
+    --tch-panel: #fbeea0;
+    --tch-panel-2: #fbf3c0;
+    --tch-panel-3: #f3e27a;
+    --tch-chat-bg: #fbeea0;
+    --tch-chat-image: url("backgrounds/brchan-td.png");      /* fundo das respostas (bananas) */
+    --tch-header: #65ab6b;
+    --tch-header-text: #054500;
+    --tch-header-border: #054500;
+    --tch-panel-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+    --tch-border: #e5d959;
+    --tch-accent: #00e;
+    --tch-accent-hover: #00990b;
+    --tch-control: #65ab6b;
+    --tch-name: maroon;
+    --tch-highlight: rgba(101, 171, 107, 0.3);
+    --tch-highlight-border: #054500;
+    --tch-greentext: #789922;
+    --tch-pinktext: #e0727f;
+    --tch-redtext: #d00;
+    --tch-code-bg: #fbf3c0;
+    --tch-code-text: #054500;
+    --tch-btn-border: #054500;
+    --tch-heading: #65ab6b;
+    --tch-primary: #65ab6b;
+    --tch-queue: #fbeea0;
+    --tch-queue-active: linear-gradient(#f3e27a, #f3e27a);
+    --tch-font: Arial, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="27chan"] {
+    --tch-bg: #f3dc3a;
+    --tch-bg-image: url("backgrounds/27chan-fundo1.gif"), url("backgrounds/27chan-fundo2.gif");
+    --tch-bg-pos: center top, center top;
+    --tch-bg-repeat: repeat-x, repeat;
+    --tch-text: #000;
+    --tch-text-2: #5a5000;
+    --tch-panel: #fff8a8;
+    --tch-panel-2: #fff8a8;
+    --tch-panel-3: #fff584;
+    --tch-chat-bg: #fff8a8;
+    --tch-header: #fff468;
+    --tch-header-text: #001d7e;
+    --tch-header-border: #a09108;
+    --tch-panel-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+    --tch-border: #d8c300;
+    --tch-accent: #00458b;
+    --tch-accent-hover: #9e9100;
+    --tch-control: #00458b;
+    --tch-name: #117743;
+    --tch-highlight: #e6d853;
+    --tch-highlight-border: #6f0202;
+    --tch-greentext: #4b630b;
+    --tch-pinktext: #c0306a;
+    --tch-redtext: #af0a0f;
+    --tch-code-bg: #fff468;
+    --tch-code-text: #000;
+    --tch-btn-border: #d8c300;
+    --tch-heading: #fff468;
+    --tch-primary: #305900;
+    --tch-queue: #fff8a8;
+    --tch-queue-active: linear-gradient(#e6d853, #e6d853);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: light;
+}
+
+html[data-tch-theme="magalichan"] {
+    --tch-bg: #fee9e8;
+    --tch-bg-image: url("backgrounds/magali-melancia.jpg");
+    --tch-bg-pos: center top;
+    --tch-bg-repeat: repeat;
+    --tch-text: #450000;
+    --tch-text-2: #8a4a4a;
+    --tch-panel: #fecccb;
+    --tch-panel-2: #fee9e8;
+    --tch-panel-3: #e6bebd;
+    --tch-chat-bg: #fecccb;
+    --tch-header: #fecccb;
+    --tch-header-border: #e4b7b6;
+    --tch-panel-shadow: none;
+    --tch-border: #e4b7b6;
+    --tch-accent: #193d40;
+    --tch-accent-hover: #bb5555;
+    --tch-control: #d2596e;
+    --tch-name: #c60055;
+    --tch-highlight: #cba3a2;
+    --tch-highlight-border: #b18e8e;
+    --tch-greentext: #5f7a1e;
+    --tch-pinktext: #c60055;
+    --tch-redtext: #d2596e;
+    --tch-code-bg: #fee9e8;
+    --tch-code-text: #450000;
+    --tch-btn-border: #e4b7b6;
+    --tch-heading: #fecccb;
+    --tch-primary: #d2596e;
+    --tch-queue: #fecccb;
+    --tch-queue-active: linear-gradient(#cba3a2, #cba3a2);
+    --tch-font: Georgia, serif;                    /* as respostas de la sao serifadas */
+    color-scheme: light;
+}
+
+html[data-tch-theme="realchan-escuro"] {
+    --tch-bg: #181a1b;
+    --tch-bg-image: url("backgrounds/realchan-bg.png");
+    --tch-bg-pos: center top;
+    --tch-bg-repeat: repeat;
+    --tch-text: #fff;
+    --tch-text-2: #a8a8a8;
+    --tch-panel: #141414;
+    --tch-panel-2: #101010;
+    --tch-panel-3: #1f2a22;
+    --tch-chat-bg: #141414;
+    --tch-header: #006b17;
+    --tch-header-text: #fff;
+    --tch-header-border: #00ff55;
+    --tch-panel-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+    --tch-border: #00ff55;
+    --tch-accent: #2fd160;
+    --tch-accent-hover: #fff;
+    --tch-control: #00ff55;
+    --tch-name: #fff;
+    --tch-highlight: #006b17;
+    --tch-highlight-border: #00ff55;
+    --tch-greentext: #7bff8d;
+    --tch-pinktext: #ff7bb0;
+    --tch-redtext: #ff5555;
+    --tch-code-bg: #000;
+    --tch-code-text: #7bff8d;
+    --tch-btn-border: #2d9443;
+    --tch-heading: #006b17;
+    --tch-primary: #006b17;
+    --tch-queue: #141414;
+    --tch-queue-active: linear-gradient(#006b17, #006b17);
+    --tch-font: helvetica, arial, sans-serif;
+    color-scheme: dark;
+}
+
+/* ----- Temas do lainchan (https://lainchan.org) ----- */
+
+html[data-tch-theme="poison"] {
+    --tch-bg: #140f16;
+    --tch-bg-image: none;
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #d794f2;
+    --tch-text-2: #9a72aa;
+    --tch-panel: #29202d;
+    --tch-panel-2: #29202d;
+    --tch-panel-3: #211a24;
+    --tch-chat-bg: #29202d;
+    --tch-header: #29202d;
+    --tch-header-border: #3d3043;
+    --tch-panel-shadow: none;
+    --tch-border: #3d3043;
+    --tch-accent: #32bfab;
+    --tch-accent-hover: #ededed;
+    --tch-control: #32bfab;
+    --tch-name: #d794f2;
+    --tch-highlight: #211a24;
+    --tch-highlight-border: #5e7f9f;
+    --tch-greentext: #e6e1e9;
+    --tch-pinktext: #f2a0d0;
+    --tch-redtext: #ff6f91;
+    --tch-code-bg: #140f16;
+    --tch-code-text: #e6e1e9;
+    --tch-btn-border: #3d3043;
+    --tch-heading: #29202d;
+    --tch-primary: #32bfab;
+    --tch-queue: #29202d;
+    --tch-queue-active: linear-gradient(#211a24, #211a24);
+    --tch-font: arial, helvetica, sans-serif;
+    --tch-title-font: "tch-lain", sans-serif;       /* o titulo usa a fonte lain, como la */
+    color-scheme: dark;
+}
+
+html[data-tch-theme="mono-cyber"] {
+    --tch-bg: #000;
+    --tch-bg-image: url("backgrounds/cyber-bg.png");
+    --tch-bg-pos: top;
+    --tch-bg-repeat: repeat;
+    --tch-bg-attach: fixed;
+    --tch-text: #61ce3c;
+    --tch-text-2: #989898;
+    --tch-panel: #2b2b2b;
+    --tch-panel-2: #1a1a1a;
+    --tch-panel-3: #383838;
+    --tch-chat-bg: #2b2b2b;
+    --tch-header: #2e8b57;
+    --tch-header-text: #fff;
+    --tch-header-border: #989898;
+    --tch-panel-shadow: 3px 5px #2e8b57;
+    --tch-border: #2e8b57;
+    --tch-accent: #c80b63;
+    --tch-accent-hover: #ff0000;
+    --tch-control: #2e8b57;
+    --tch-name: #989898;
+    --tch-highlight: #2b2b2b;
+    --tch-highlight-border: #93e0e3;
+    --tch-greentext: #93e0e3;
+    --tch-pinktext: #c80b63;
+    --tch-redtext: #cc0000;
+    --tch-code-bg: #1a1a1a;
+    --tch-code-text: #61ce3c;
+    --tch-btn-border: #989898;
+    --tch-heading: #2e8b57;
+    --tch-primary: #7b68ee;
+    --tch-queue: #2b2b2b;
+    --tch-queue-active: linear-gradient(#383838, #383838);
+    --tch-font: "Lucida Console", Monaco, monospace;
+    color-scheme: dark;
+}
+
+html[data-tch-theme="greendark"] {
+    --tch-bg: #1b1b1b;
+    --tch-bg-image: none;
+    --tch-bg-pos: 0 0;
+    --tch-bg-repeat: repeat;
+    --tch-text: #c0c0c0;
+    --tch-text-2: #888;
+    --tch-panel: #222;
+    --tch-panel-2: #222;
+    --tch-panel-3: #2c2c2c;
+    --tch-chat-bg: #222;
+    --tch-header: #222;
+    --tch-header-text: #0df211;
+    --tch-header-border: #333;
+    --tch-panel-shadow: none;
+    --tch-border: #333;
+    --tch-accent: #008080;
+    --tch-accent-hover: #2daebf;
+    --tch-control: #2daebf;
+    --tch-name: #0df211;
+    --tch-highlight: #2c2c2c;
+    --tch-highlight-border: #2daebf;
+    --tch-greentext: #8fbf3f;
+    --tch-pinktext: #ff69b4;
+    --tch-redtext: #ff69b4;
+    --tch-code-bg: #111;
+    --tch-code-text: #c0c0c0;
+    --tch-btn-border: #444;
+    --tch-heading: #222;
+    --tch-primary: #007d9a;
+    --tch-queue: #222;
+    --tch-queue-active: linear-gradient(#2c2c2c, #2c2c2c);
+    --tch-font: arial, helvetica, sans-serif;
+    color-scheme: dark;
+}
+
+/* Fonte "lain" (do tema fauux do lainchan); o navegador so baixa se alguem usar */
+@font-face {
+    font-family: "tch-lain";
+    src: url("fonts/lain.woff") format("woff");
+    font-display: swap;
+}
+
+/* VHS: a mesma textura de "chuvisco" animada do tchan.lol, por cima da pagina
+   (o "Glitchless" nao tem) */
+html[data-tch-theme="vhs"] body::before,
+html[data-tch-theme="vhs"] body::after {
+    content: "";
+    display: block;
+    position: fixed;
+    top: 0;
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+    background-image: url("backgrounds/vhsglitch.png");
+    background-position: 0 0;
+    background-repeat: repeat;
+    z-index: 10000000;
+    pointer-events: none;
+    opacity: 0.75;
+}
+html[data-tch-theme="vhs"] body::before { left: 0; animation: tch-scan-left 2s linear infinite; }
+html[data-tch-theme="vhs"] body::after { left: -32px; animation: tch-scan-right 0.4s linear infinite; }
+@keyframes tch-scan-left { 0% { transform: translate(0, 0); } 100% { transform: translate(-32px, -32px); } }
+@keyframes tch-scan-right { 0% { transform: translate(0, 0); } 100% { transform: translate(32px, -32px); } }
+@media (prefers-reduced-motion: reduce) {
+    html[data-tch-theme="vhs"] body::before,
+    html[data-tch-theme="vhs"] body::after { animation: none; }
+}
+
+/* ===================== Pagina ===================== */
+
+/* Propriedades separadas: assim um tema pode ter duas camadas de fundo (ex.: BRchan, 27chan) */
+body {
+    background-color: var(--tch-bg);
+    background-image: var(--tch-bg-image);
+    background-position: var(--tch-bg-pos, 0 0);
+    background-repeat: var(--tch-bg-repeat, repeat);
+    background-attachment: var(--tch-bg-attach, scroll);
+    color: var(--tch-text);
+    font-family: var(--tch-font);
+}
+
+a { color: var(--tch-accent); }
+a:hover, a:focus { color: var(--tch-accent-hover); }
+
+footer { display: none; }
+
+.channel-emote {
+    max-width: 110px;
+    max-height: 95px;
+}
+
+/* Navbar */
+.navbar-inverse {
+    background: var(--tch-panel-2) none;
+    border: 1px solid var(--tch-border);
+}
+.navbar-inverse .navbar-brand {
+    color: var(--tch-accent);
+    font-family: var(--tch-title-font, inherit);
+    font-weight: bold;
+    text-shadow: 0 0 5px color-mix(in srgb, var(--tch-accent) 30%, transparent);
+}
+.navbar-inverse .navbar-nav > li > a,
+.navbar-inverse .navbar-text,
+.navbar-inverse .navbar-link { color: var(--tch-accent); text-shadow: none; }
+.navbar-inverse .navbar-link:hover,
+.navbar-inverse .navbar-brand:hover,
+.navbar-inverse .navbar-brand:focus { color: var(--tch-accent-hover); }
+/* O slate.css pinta os itens de preto ao passar o mouse; aqui cada tema usa as proprias cores */
+.navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-nav > li > a:focus,
+.navbar-inverse .navbar-nav > .active > a,
+.navbar-inverse .navbar-nav > .open > a,
+.navbar-inverse .navbar-nav > .open > a:hover,
+.navbar-inverse .navbar-nav > .open > a:focus { background: var(--tch-panel-3) none; color: var(--tch-text); }
+.navbar-inverse .navbar-collapse,
+.navbar-inverse .navbar-form {
+    border-color: var(--tch-border);
+    background-color: var(--tch-bg);
+}
+.navbar-inverse .navbar-toggle { border-color: var(--tch-border); }
+.navbar-inverse .navbar-toggle .icon-bar { background-color: var(--tch-text); }
+
+/* Caixas, menus, janelas */
+.userlist { background-color: var(--tch-panel); }
+.dropdown-menu { background-color: var(--tch-panel-2); }
+.dropdown-menu > li > a { color: var(--tch-text); }
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus { background: var(--tch-panel-3); color: var(--tch-text); }
+.userlist_owner { color: var(--tch-accent) !important; }
+.userlist_item { color: var(--tch-text); }
+
+#userlist,
+#messagebuffer { border: 2px groove var(--tch-border); box-shadow: var(--tch-panel-shadow); }
+
+/* Barras de titulo (como os cabecalhos do tchan.lol) */
+#chatheader,
+#videowrap-header,
+#plmeta {
+    background: var(--tch-header);
+    color: var(--tch-header-text, var(--tch-text));
+    border: 2px groove var(--tch-header-border);
+}
+
+#userlist { background: var(--tch-panel) var(--tch-chat-image, none); }
+
+.messagebuffer,
+#messagebuffer {
+    background-color: var(--tch-chat-bg);
+    background-image: var(--tch-chat-image, none);   /* 73chan, BRchan: textura das respostas */
+    color: var(--tch-text);
+}
+
+/* Avisos do canal (MOTD) e caixas do Bootstrap */
+.well,
+#motd {
+    background-color: var(--tch-well, var(--tch-panel));
+    border: 1px solid var(--tch-well-border, var(--tch-border));
+    color: var(--tch-text);
+    box-shadow: var(--tch-panel-shadow);
+}
+
+.modal-content,
+.modal-body,
+.modal-header,
+.modal-footer {
+    background: var(--tch-panel-2);
+    color: var(--tch-text);
+    border-color: var(--tch-border);
+}
+.modal-header { background: var(--tch-header); color: var(--tch-header-text, var(--tch-text)); }
+.close { color: var(--tch-text); text-shadow: none; opacity: 0.7; }
+
+.nav-tabs { border-bottom-color: var(--tch-border); }
+.nav-tabs > li > a { color: var(--tch-accent); }
+.nav > li > a:hover,
+.nav > li > a:focus,
+.nav-pills > li > a:hover { background: var(--tch-panel-3) none; color: var(--tch-text); }
+.nav-tabs > li > a:hover { background: var(--tch-panel-3) none; border-color: var(--tch-border); }
+.nav-pills > li.active > a,
+.nav-pills > li.active > a:hover,
+.nav-pills > li.active > a:focus { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-btn-border); }
+.nav-tabs > li.active > a,
+.nav-tabs > li.active > a:hover,
+.nav-tabs > li.active > a:focus {
+    background: var(--tch-panel-2);
+    color: var(--tch-text);
+    border-color: var(--tch-border);
+    border-bottom-color: transparent;
+}
+
+.pm-panel > .panel-body > .pm-buffer { background-color: var(--tch-chat-bg); color: var(--tch-text); }
+.panel { background: var(--tch-panel-2); border-color: var(--tch-border); color: var(--tch-text); }
+.panel-default > .panel-heading { background-color: var(--tch-heading); color: var(--tch-text); border-color: var(--tch-border); }
+.panel-primary > .panel-heading { background-color: var(--tch-primary); }
+
+/* Formularios */
+input.form-control[type="text"],
+input.form-control[type="password"],
+input.form-control[type="email"],
+textarea.form-control,
+select.form-control {
+    border-color: var(--tch-border);
+    background-color: var(--tch-panel-2) !important;
+    color: var(--tch-text) !important;
+}
+.form-control::placeholder { color: var(--tch-text-2); opacity: 1; }
+
+/* Caixa do chat (vira <textarea> pelo uiTweaks): sem alca de redimensionar,
+   cresce ate 120px e depois rola */
+#chatline {
+    resize: none;
+    min-height: 34px;
+    max-height: 120px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    border: 1px solid var(--tch-border);
+}
+
+/* Botoes */
+.btn,
+.btn-default {
+    background: var(--tch-panel-2) none;
+    color: var(--tch-text);
+    border: 1px solid var(--tch-btn-border);
+    text-shadow: none;
+}
+/* Mouse em cima / apertado: fundo um pouco mais forte, texto continua legivel
+   (o slate.css usa um degrade preto aqui) */
+.btn:not(.btn-primary):not(.btn-success):not(.btn-info):not(.btn-warning):not(.btn-danger):hover,
+.btn:not(.btn-primary):not(.btn-success):not(.btn-info):not(.btn-warning):not(.btn-danger):focus,
+.btn-default:hover,
+.btn-default:focus,
+.btn:active,
+.btn.active,
+.btn-default:active,
+.btn-default.active,
+.open > .dropdown-toggle.btn-default {
+    background: var(--tch-panel-3) none;
+    color: var(--tch-text);
+    border-color: var(--tch-control);
+    text-shadow: none;
+}
+.btn:active,
+.btn.active,
+.btn-default:active,
+.btn-default.active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2); }
+
+/* Rotulo ao lado de campos (ex.: "Guest login") */
+.input-group-addon {
+    background: var(--tch-header) none;
+    color: var(--tch-header-text, var(--tch-text));
+    border-color: var(--tch-border);
+    text-shadow: none;
+}
+
+/* Fila de videos */
+.queue_entry { background-color: var(--tch-queue); color: var(--tch-text); }
+.queue_active { background: var(--tch-queue-active) no-repeat; }
+.queue_active.queue_temp { background-color: var(--tch-highlight); }
+.videolist > li:first-child,
+#queue > li:last-child,
+.queue_sortable li { border: 2px groove var(--tch-border); }
+
+/* ===================== Texto do chat ===================== */
+
+b, strong { color: var(--tch-name); }
+#messagebuffer .username { color: var(--tch-name); }
+#messagebuffer .timestamp { color: var(--tch-text-2); }
+
+.redtext { color: var(--tch-redtext); }
+.greentext { color: var(--tch-greentext); }
+.pinktext { color: var(--tch-pinktext); }
+.boldtext { font-weight: bold; }
+
+.codeblock {
+    font-family: monospace;
+    background-color: var(--tch-code-bg);
+    color: var(--tch-code-text);
+    padding: 1px 3px;
+    border-radius: 4px;
+    border: 1px solid var(--tch-border);
+}
+
+.rainbowtext {
+    background: linear-gradient(to right, #ff0000, #ffa600, #fff500, #06ff00, #00c9ff, #2300ff, #ff00fa, #ff0000);
+    background-size: 200% auto;
+    color: #000;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 11pt;
+    animation: heading 1s linear infinite;
+}
+@keyframes heading { to { background-position: 200% center; } }
+
+.nick-highlight {
+    background-color: var(--tch-highlight);
+    border: 1px solid var(--tch-highlight-border);
+}
+
+/* Respostas, imagens, spoilers etc. tem o estilo nos proprios modulos JS
+   (src/modules/*.js), usando as mesmas variaveis --tch-* deste arquivo. */
+
+/* ===================== Opcoes do menu de configuracoes ===================== */
+
+/* Fotos de perfil ao lado das mensagens */
+.tch-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    vertical-align: middle;
+    margin-right: 4px;
+    border: 1px solid var(--tch-border);
+}
+
+/* Esconder horario */
+html.tch-no-timestamps #messagebuffer .timestamp { display: none; }
+
+/* Tamanho do texto do chat */
+html.tch-custom-font #messagebuffer { font-size: var(--tch-chat-font); }
+
+/* Modo compacto: menos espaco entre linhas do chat, da lista de usuarios e da fila */
+html.tch-compact #messagebuffer > div { padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; line-height: 1.25; }
+html.tch-compact #messagebuffer .timestamp { font-size: 0.85em; opacity: 0.75; }
+html.tch-compact .tch-avatar { width: 16px; height: 16px; margin-right: 3px; }
+html.tch-compact .tch-unread-divider, html.tch-compact .tch-media-note { margin: 2px 0; }
+html.tch-compact .chat-embed-image { max-height: 120px; max-width: min(240px, 100%); }
+html.tch-compact #userlist .userlist_item { line-height: 1.2; padding-top: 0; padding-bottom: 0; }
+html.tch-compact #chatheader, html.tch-compact #videowrap-header { padding-top: 1px; padding-bottom: 1px; }
+html.tch-compact #queue > li { padding-top: 2px; padding-bottom: 2px; }
+html.tch-compact #chatline { height: 28px; padding-top: 3px; padding-bottom: 3px; }
+
+/* Altura do chat (o CyTube ajusta pela altura do video; aqui a pessoa escolhe) */
+html.tch-custom-height body:not(.chatOnly) #messagebuffer,
+html.tch-custom-height body:not(.chatOnly) #userlist { height: var(--tch-chat-height) !important; }
+
+/* Celular (telas estreitas): chat mais alto, lista de usuarios mais fina,
+   menus ocupando a largura da tela e alvos de toque maiores */
+@media (max-width: 767px) {
+    html:not(.tch-custom-height) body:not(.chatOnly) #messagebuffer,
+    html:not(.tch-custom-height) body:not(.chatOnly) #userlist { min-height: 45vh; }
+    #userlist { width: 90px; font-size: 12px; }
+    #userlist .userlist_item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #tch-settings, #tch-modpanel { left: 8px !important; right: 8px; width: auto !important; }
+    #tch-settings label, #tch-modpanel li { min-height: 30px; }
+    #tch-settings .tch-theme-list li { padding: 7px 8px; }
+    #tch-settings .tch-theme-list { max-height: 45vh; }
+    #tch-settings .tch-set-auto, #tch-settings .tch-set-reset, #tch-modpanel li button { padding: 5px 9px; }
+    #tch-settings input[type=range] { height: 28px; }
+    #emotelist .modal-dialog { margin: 8px; }
+    #emotelist .tch-emote-tabs button { padding: 6px 14px; }
+    #emotelist .tch-emote-pin { width: 24px; height: 24px; line-height: 22px; }
+}
+
+/* Largura do chat e lado (so com chat e video lado a lado, telas >= 992px) */
+/* (nao mexe no modo "Chat Only" do CyTube, body.chatOnly) */
+/* (as tres linhas acompanham: chat/video, botoes, enquete/fila de videos) */
+@media (min-width: 992px) {
+    html.tch-custom-width body:not(.chatOnly) #chatwrap,
+    html.tch-custom-width body:not(.chatOnly) #leftcontrols,
+    html.tch-custom-width body:not(.chatOnly) #leftpane { width: var(--tch-chat-width) !important; }
+    html.tch-custom-width body:not(.chatOnly) #videowrap,
+    html.tch-custom-width body:not(.chatOnly) #rightcontrols,
+    html.tch-custom-width body:not(.chatOnly) #rightpane { width: calc(100% - var(--tch-chat-width)) !important; }
+
+    html.tch-chat-right body:not(.chatOnly) #main,
+    html.tch-chat-right body:not(.chatOnly) #controlsrow,
+    html.tch-chat-right body:not(.chatOnly) #playlistrow { display: flex; flex-direction: row-reverse; }
+    html.tch-chat-right body:not(.chatOnly) #main::before, html.tch-chat-right body:not(.chatOnly) #main::after,
+    html.tch-chat-right body:not(.chatOnly) #controlsrow::before, html.tch-chat-right body:not(.chatOnly) #controlsrow::after,
+    html.tch-chat-right body:not(.chatOnly) #playlistrow::before, html.tch-chat-right body:not(.chatOnly) #playlistrow::after { display: none; }
+}
+
+/* ===================== Restos do slate.css ===================== */
+/* O slate.css (tema base do CyTube) tem degrades pretos e texto branco no hover;
+   nos temas claros (Yotsuba B, 55ch...) isso fica feio. Aqui tudo usa as cores do tema. */
+
+/* Botoes coloridos (cadeado da fila, etc.): mantem a cor, so clareiam um pouco */
+.btn-primary:hover, .btn-primary:focus,
+.btn-success:hover, .btn-success:focus,
+.btn-info:hover, .btn-info:focus,
+.btn-warning:hover, .btn-warning:focus,
+.btn-danger:hover, .btn-danger:focus { background-image: none; filter: brightness(1.12); text-shadow: none; }
+
+/* Paginas (Emote List, busca de videos) */
+.pagination > li > a,
+.pagination > li > span { background: var(--tch-panel-2) none; color: var(--tch-text); border-color: var(--tch-btn-border); text-shadow: none; }
+.pagination > li > a:hover,
+.pagination > li > a:focus,
+.pagination > li > span:hover,
+.pagination > li > span:focus { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-control); }
+.pagination > .active > a,
+.pagination > .active > a:hover,
+.pagination > .active > a:focus,
+.pagination > .active > span,
+.pagination > li.active > a,
+.pagination > li.active > span { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-control); font-weight: bold; }
+.pagination > .disabled > a,
+.pagination > .disabled > a:hover,
+.pagination > .disabled > span,
+.pagination > li.disabled > a,
+.pagination > li.disabled > span { background: var(--tch-panel-2) none; color: var(--tch-text-2); border-color: var(--tch-btn-border); }
+.pager > li > a, .pager > li > a:hover { background: var(--tch-panel-2) none; color: var(--tch-text); border-color: var(--tch-btn-border); }
+
+/* Listas e tabelas (janelas de configuracao do canal, playlists salvas) */
+.list-group-item { background-color: var(--tch-panel-2); color: var(--tch-text); border-color: var(--tch-border); }
+a.list-group-item:hover,
+a.list-group-item:focus,
+.list-group-item.active,
+.list-group-item.active:hover,
+.list-group-item.active:focus { background: var(--tch-panel-3) none; color: var(--tch-text); border-color: var(--tch-control); }
+.table-hover > tbody > tr:hover,
+.table-hover > tbody > tr:hover > td,
+.table-hover > tbody > tr:hover > th { background-color: var(--tch-panel-3); color: var(--tch-text); }
+
+.navbar-inverse .navbar-toggle:hover,
+.navbar-inverse .navbar-toggle:focus { background-color: var(--tch-panel-3); }
+.close:hover, .close:focus { color: var(--tch-text); opacity: 1; }
+.btn-link:hover, .btn-link:focus { color: var(--tch-accent-hover); }
+a.label:hover, a.badge:hover { color: var(--tch-text); }
+.form-control:focus {
+    border-color: var(--tch-control);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tch-control) 25%, transparent);
+}
+
+/* ===================== Barras de rolagem ===================== */
+/* Lista de usuarios: sem barra (nunca tem gente suficiente); ainda rola com a roda se precisar */
+#userlist { scrollbar-width: none; }
+#userlist::-webkit-scrollbar { display: none; }
+
+/* Chat, fila e caixas: barra fina na cor do tema, sem setas */
+#messagebuffer, #queue, #chatline, .modal-body, .tch-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--tch-control, #888) 60%, transparent) transparent;
+}
+#messagebuffer:hover, #queue:hover { scrollbar-color: var(--tch-control, #888) transparent; }
+
+/* Mouse em cima de uma mensagem: o CyTube marca TODAS as mensagens da pessoa com
+   .nick-hover, e o slate.css pinta de azul-marinho fixo (#112), ilegivel nos temas
+   claros. Aqui e um tom suave da cor do tema sobre o fundo do chat
+   (ex.: lilas claro no Yotsuba B, rosado escuro no Chika). */
+.nick-hover { background-color: color-mix(in srgb, var(--tch-control, #888) 16%, var(--tch-chat-bg, transparent)); }
+html.tch-compact .nick-hover { background-color: color-mix(in srgb, var(--tch-control, #888) 12%, var(--tch-chat-bg, transparent)); }
+
+/* Outras cores fixas do slate.css (escuras), agora pelo tema */
+.profile-box,
+.user-dropdown,
+.emotelist-table td { background-color: var(--tch-panel-2); color: var(--tch-text); border-color: var(--tch-border); }
+.queue_active.queue_temp { background-color: var(--tch-highlight); }
+.poll-notify { color: var(--tch-accent); }
+.chat-shadow { color: var(--tch-text-2); }
+.drink { border-color: var(--tch-control); }
+#drinkcount { background-color: var(--tch-panel-3); color: var(--tch-text); }

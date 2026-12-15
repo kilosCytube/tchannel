@@ -1,4 +1,5 @@
 // src/modules/chatId.js
+import { isServerWhisper, userFromClass, watchChatLines } from "./chatCore.js";
 
 // Função MD5 (Compactada)
 function md5(inputString) {
@@ -44,68 +45,94 @@ function md5(inputString) {
     return rh(a)+rh(b)+rh(c)+rh(d);
 }
 
-// Gera o Hash Numérico de 6 Dígitos
-function generateHash(username, message, timestamp) {
-    const rawString = `${username.trim()}${message.trim()}${timestamp}`;
-    const hex = md5(rawString).substring(0, 8);
-    const decimal = parseInt(hex, 16);
-    const sixDigits = decimal % 1000000;
-    return sixDigits.toString().padStart(6, '0');
+// ---------------------------------------------------------------------------
+// O ID precisa ser IGUAL para todo mundo na sala, senao o ".reply <id>" de um
+// usuario nao encontra a mensagem na tela de outro. Por isso ele usa so dados
+// que todos veem iguais:
+//   usuario + segundo (UTC) em que o servidor recebeu a mensagem + ordem da
+//   mensagem dentro daquele segundo (para linhas enviadas em sequencia).
+// A versao antiga usava o horario EXIBIDO, que muda com o fuso horario de cada
+// um, e o HTML da mensagem, que muda com as opcoes de emote/imagem de cada um.
+// ---------------------------------------------------------------------------
+
+const SECONDS_PER_DAY = 86400;
+
+/** ID numerico de 6 digitos. */
+export function generateHash(user, utcSecond, seq) {
+    const hex = md5(`${user}|${utcSecond}|${seq}`).substring(0, 8);
+    return (parseInt(hex, 16) % 1000000).toString().padStart(6, "0");
 }
 
-function getTimeString(unix) {
-    const dateObj = new Date(unix);
-    const hours = ('0' + dateObj.getHours()).slice(-2);
-    const minutes = ('0' + dateObj.getMinutes()).slice(-2);
-    const seconds = ('0' + dateObj.getSeconds()).slice(-2);
-    return `[${hours}:${minutes}:${seconds}]`;
+/** Horario do servidor (ms) -> segundo do dia em UTC. */
+export function utcSecondFromTime(timeMs) {
+    return Math.floor(timeMs / 1000) % SECONDS_PER_DAY;
+}
+
+/**
+ * Timestamp exibido pelo CyTube ("[HH:MM:SS] ", no fuso local de quem ve) -> segundo do dia em UTC.
+ * offsetMinutes e o getTimezoneOffset() do navegador (parametro so para testes).
+ */
+export function utcSecondFromTimestamp(text, offsetMinutes = new Date().getTimezoneOffset()) {
+    const m = /(\d{1,2}):(\d{2}):(\d{2})/.exec(text || "");
+    if (!m) return null;
+    const local = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    const utc = (local + offsetMinutes * 60) % SECONDS_PER_DAY;
+    return utc < 0 ? utc + SECONDS_PER_DAY : utc;
+}
+
+/**
+ * Mensagens que chegam depois que o script carregou passam pelo addChatMessage:
+ * guardamos o horario exato do servidor na linha (funciona mesmo com timestamps ocultos).
+ * O historico que ja estava na tela usa o timestamp exibido.
+ */
+function wrapAddChatMessage() {
+    const original = window.addChatMessage;
+    if (typeof original !== "function" || original.__tchannelChatId) return;
+
+    const wrapped = function (data) {
+        const buffer = document.getElementById("messagebuffer");
+        const before = buffer ? buffer.lastElementChild : null;
+        const result = original.apply(this, arguments);
+        const node = buffer ? buffer.lastElementChild : null;
+
+        if (node && node !== before && data && typeof data.time === "number") {
+            node.dataset.utcSecond = String(utcSecondFromTime(data.time));
+        }
+        return result;
+    };
+    wrapped.__tchannelChatId = true;
+    window.addChatMessage = wrapped;
+}
+
+function tagLine(node) {
+    if (node.dataset.msgId || isServerWhisper(node)) return;
+
+    const user = userFromClass(node);
+    if (!user) return;
+
+    let utcSecond = node.dataset.utcSecond;
+    if (utcSecond === undefined) {
+        const timeSpan = node.querySelector(".timestamp");
+        const parsed = timeSpan ? utcSecondFromTimestamp(timeSpan.textContent) : null;
+        if (parsed === null) return; // sem horario confiavel: sem ID (e sem botao de reply)
+        utcSecond = String(parsed);
+    }
+
+    // Quantas mensagens desse usuario, nesse mesmo segundo, vieram antes desta
+    let seq = 0;
+    for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        if (prev.dataset.msgUser === user && prev.dataset.utcSecond === utcSecond) seq++;
+    }
+
+    node.dataset.msgUser = user;
+    node.dataset.utcSecond = utcSecond;
+    node.dataset.msgId = generateHash(user, utcSecond, seq);
 }
 
 function init() {
     console.log("[ChatId] Inicializando gerador de IDs (6 dígitos)...");
-
-    const targetNode = document.getElementById("messagebuffer");
-    if (!targetNode) return;
-
-    const observer = new MutationObserver((mutations) => {
-        for (const mutation of mutations) {
-            for (const node of mutation.addedNodes) {
-                if (node.nodeType !== 1) continue;
-                
-                // CORREÇÃO: Usar 'includes' no className em vez de 'classList.contains'
-                // para pegar "chat-msg-Usuario"
-                if (!node.className || !node.className.includes('chat-msg-')) continue;
-                if (node.dataset.msgId) continue; 
-
-                try {
-                    const classList = node.className.split(' ');
-                    const usernameClass = classList.find(c => c.startsWith('chat-msg-'));
-                    const username = usernameClass ? usernameClass.replace('chat-msg-', '') : 'anon';
-                    
-                    let msgContent = "";
-                    const msgSpan = node.querySelector('span:not(.timestamp):not(.username)');
-                    if (msgSpan) msgContent = msgSpan.innerHTML;
-
-                    const timeSpan = node.querySelector('.timestamp');
-                    const timeStr = timeSpan ? timeSpan.innerText : getTimeString(Date.now());
-
-                    const msgId = generateHash(username, msgContent, timeStr);
-
-                    node.setAttribute('data-msg-id', msgId);
-                    
-                    // Adicionei um log para você confirmar no console que gerou
-                    // console.log(`[ChatId] ID gerado para ${username}: ${msgId}`);
-
-                } catch (e) {
-                    console.error("[ChatId] Falha ao gerar ID:", e);
-                }
-            }
-        }
-    });
-
-    observer.observe(targetNode, { childList: true });
-    
-    window.generateMsgId = generateHash;
+    wrapAddChatMessage();
+    watchChatLines(tagLine);
 }
 
 export default { init };
