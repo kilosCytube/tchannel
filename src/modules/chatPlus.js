@@ -5,8 +5,10 @@
 //   como ".editar <id> texto novo" e o script de cada um troca o texto da mensagem
 //   original, mas SO se quem mandou a correcao for quem mandou a original
 //   (mesmo nome na linha, que vem do servidor) e dentro dos 3 minutos.
-// - Previa da formatacao enquanto voce digita (`codigo`, *negrito*, _italico_,
-//   ~~riscado~~, [sp]spoiler[/sp], ||spoiler||). Tudo montado como texto, sem HTML.
+// - Previa da formatacao enquanto voce digita, com os filtros de chat do tchannel
+//   (`codigo`, _italico_, ~~riscado~~, ||spoiler||, **spoiler**,
+//   ==vermelho==, %%colorido%%, ##grande##, [code]bloco[/code], >verde, <rosa).
+//   Tudo montado como texto, sem HTML. Se os filtros do canal mudarem, mude RULES.
 // - Mensagens longas ficam recolhidas com "mostrar mais".
 // - Contador de mensagens novas quando voce rolou o chat para cima.
 // - Contagem regressiva quando o anti-flood do canal segura sua mensagem.
@@ -40,6 +42,7 @@ const styles = `
 #tch-preview { color: var(--tch-text, #ddd); white-space: pre-wrap; word-break: break-word; max-height: 80px; overflow-y: auto; }
 #tch-preview::before { content: "previa: "; color: var(--tch-text-2, #999); }
 #tch-preview code { background: var(--tch-code-bg, #000); color: var(--tch-code-text, #fcc); padding: 0 3px; border-radius: 2px; }
+#tch-preview .tch-pv-big { font-size: 1.4em; font-weight: bold; }
 #tch-preview .tch-pv-spoiler { background: var(--tch-text-2, #555); color: transparent; border-radius: 2px; }
 #tch-cooldown { border-left-color: var(--tch-redtext, #d42617); }
 #messagebuffer .tch-long { position: relative; display: inline-block; max-height: ${LONG_PX}px; overflow: hidden; vertical-align: top;
@@ -162,18 +165,36 @@ function handleEditLine(node) {
 
 // ---------- previa ----------
 
+// Os mesmos filtros de chat do canal tchannel (Configuracoes do canal > Chat Filters)
+const withClass = cls => t => el("span", { className: cls, textContent: t });
+const spoiler = t => el("span", { className: "tch-pv-spoiler", textContent: t, title: "spoiler" });
 const RULES = [
     { re: /`(.+?)`/, wrap: t => el("code", { textContent: t }) },
-    { re: /\*(.+?)\*/, wrap: t => el("strong", { textContent: t }) },
     { re: /_(.+?)_/, wrap: t => el("em", { textContent: t }) },
     { re: /~~(.+?)~~/, wrap: t => el("s", { textContent: t }) },
-    { re: /\[sp\](.*?)\[\/sp\]/i, wrap: t => el("span", { className: "tch-pv-spoiler", textContent: t, title: "spoiler" }) },
-    { re: /\|\|([^|\n]{1,500}?)\|\|/, wrap: t => el("span", { className: "tch-pv-spoiler", textContent: t, title: "spoiler" }) }
+    { re: /\|\|(.+?)\|\|/, wrap: spoiler },
+    { re: /\*\*(.+?)\*\*/, wrap: spoiler },
+    { re: /==(.+?)==/, wrap: withClass("redtext") },
+    { re: /%%(.+?)%%/, wrap: withClass("rainbowtext") },
+    { re: /\[code\](.+?)\[\/code\]/, wrap: withClass("codeblock") },
+    { re: /##(.+?)##/, wrap: withClass("tch-pv-big") },
+    // "<texto" fica rosa ate o proximo caractere que o servidor escapa
+    { re: /<([^&<>"'()]*)/, wrap: t => el("span", { className: "pinktext", textContent: "<" + t }) }
 ];
-const ANY_FORMAT = /`.+?`|\*.+?\*|_.+?_|~~.+?~~|\[sp\].*?\[\/sp\]|\|\|.+?\|\|/i;
+
+function hasFormat(text) {
+    return /^\s*>/.test(text) || RULES.some(r => r.re.test(text));
+}
 
 /** Texto -> nos DOM com a formatacao (sem nunca interpretar HTML). */
 export function renderPreview(text) {
+    const str = String(text);
+    // ">texto" no comeco: a mensagem inteira fica verde
+    if (/^\s*>/.test(str)) return [el("span", { className: "greentext" }, renderInline(str))];
+    return renderInline(str);
+}
+
+function renderInline(text) {
     const out = [];
     let rest = String(text);
     while (rest) {
@@ -195,7 +216,7 @@ function updatePreview() {
     const box = document.getElementById("tch-preview");
     if (!cl || !box) return;
     const text = cl.value;
-    const show = ANY_FORMAT.test(text) && !/^\s*\//.test(text);
+    const show = hasFormat(text) && !/^\s*\//.test(text);
     box.hidden = !show;
     if (show) box.replaceChildren(...renderPreview(text.slice(0, 1000)));
 }

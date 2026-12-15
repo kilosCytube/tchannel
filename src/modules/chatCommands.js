@@ -97,7 +97,7 @@ const commands = {
                 let detailsText = details.join(" ");
                 if (detailsText.startsWith("+ ")) detailsText = detailsText.substring(2);
 
-                emitChat(`/me 🎲 *${total}* ⇐ ${detailsText}`);
+                emitChat(`/me 🎲 \`${total}\` ⇐ ${detailsText}`);
                 return;
             }
 
@@ -113,7 +113,7 @@ const commands = {
             if (min > max) return localMessage("Erro: Min > Max.");
 
             const result = Math.floor(Math.random() * (max - min + 1)) + min;
-            emitChat(`/me 🎲 Sorteio [${min}-${max}]: *${result}*`);
+            emitChat(`/me 🎲 Sorteio [${min}-${max}]: \`${result}\``);
         }
     },
 
@@ -174,7 +174,7 @@ const commands = {
             else if (porcentagem < 90) msgFim = "🔥 Ta esquentando!";
             else msgFim = "💖 E o destino!";
 
-            emitChat(`/me 💘 Compatibilidade [${nomes}]: *${porcentagem}%* ${msgFim}`);
+            emitChat(`/me 💘 Compatibilidade [${nomes}]: \`${porcentagem}%\` ${msgFim}`);
         }
     },
 
@@ -211,9 +211,9 @@ const commands = {
                 const resultado = new Function('return ' + expressao)();
                 if (typeof resultado !== "number" || !isFinite(resultado)) return localMessage("Essa conta nao tem resultado (divisao por zero?).");
                 const bonito = Number.isInteger(resultado) ? resultado : Number(resultado.toPrecision(12));
-                // "*" no texto viraria negrito no chat: mostra × e ÷
+                // o resultado vai em `codigo` (o tchannel nao tem negrito que funcione); "*" e "/" viram × e ÷ para nao confundir os filtros
                 const conta = expressao.replace(/\*/g, "×").replace(/\//g, "÷");
-                emitChat(`/me 🧮 Calculou: ${conta} = *${bonito}*`);
+                emitChat(`/me 🧮 Calculou: ${conta} = \`${bonito}\``);
             } catch (e) {
                 localMessage("Erro na conta. Use apenas numeros e + - * /");
             }
