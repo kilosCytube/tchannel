@@ -8,6 +8,7 @@ import ChatReply from "./modules/chatReply.js";
 import ChatExtras from "./modules/chatExtras.js";
 import ProfileImages from "./modules/profileImages.js";
 import DriveLinks from "./modules/driveLinks.js";
+import DriveSubs from "./modules/driveSubs.js";
 import Settings, { applyEarly } from "./modules/settings.js";
 import ModPanel from "./modules/modPanel.js";
 import EmotePins from "./modules/emotePins.js";
@@ -30,6 +31,7 @@ window.TChannel = {
         // Ordem sugerida para evitar conflitos de DOM:
         UITweaks.init();
         DriveLinks.init();     // Links do Google Drive viram midia personalizada (sem userscript)
+        DriveSubs.init();      // Legendas que estao dentro dos MKV do Drive
         ChatCommands.init();
         UITweaks.onBeforeSubmit(ChatPlus.beforeSubmit);   // ".editar <id> texto" quando esta editando (antes do reply)
         UITweaks.onBeforeSubmit(ChatReply.beforeSubmit);  // ".reply <id> @nome" na frente da resposta
