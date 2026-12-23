@@ -490,7 +490,7 @@ function buildPanel() {
         el("legend", { textContent: "Avisos" }),
         checkbox("Video mudou enquanto estou fora (aba ou AFK)", s.mediaAlert, v => updateSettings({ mediaAlert: v })),
         checkbox("Enquete aberta / encerrada", s.alertPoll, v => updateSettings({ alertPoll: v })),
-        checkbox("Meu video e o proximo", s.alertMyVideo, v => updateSettings({ alertMyVideo: v })),
+        checkbox("Meu video e o proximo", s.alertNextVideo, v => updateSettings({ alertNextVideo: v })),
         desktop,
         notifyNote
     ]));

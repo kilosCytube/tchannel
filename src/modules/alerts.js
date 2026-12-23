@@ -127,7 +127,7 @@ function activeIsMine() {
 }
 
 function checkMyVideo() {
-    if (!getSetting("alertMyVideo")) return;
+    if (!getSetting("alertNextVideo")) return;
     const s = secondsUntilMine();
     const next = document.querySelector("#queue > li.queue_active + li.tch-qe-mine");
     if (next && s !== null && s <= 60) {
@@ -143,7 +143,7 @@ function checkMyVideo() {
 
 function onChangeMedia(data) {
     setTimeout(() => {
-        if (!getSetting("alertMyVideo") || !activeIsMine()) return;
+        if (!getSetting("alertNextVideo") || !activeIsMine()) return;
         const title = String((data && data.title) || "").slice(0, 200);
         desktopNotify("Seu video comecou", title);
     }, 400);
