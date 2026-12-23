@@ -54,7 +54,7 @@ export const DEFAULTS = Object.freeze({
     queueThumbs: true,  // miniaturas na fila de videos (via wsrv.nl)
     desktopNotify: false, // notificacoes do sistema (precisa da permissao do navegador)
     alertPoll: true,    // avisos: enquete aberta/encerrada
-    alertMyVideo: true, // avisos: seu video vai comecar / comecou
+    alertMyVideo: true, // avisos: seu video e o proximo
     collapseLong: true, // mensagens longas ficam recolhidas
     videoSubs: true,    // legendas de dentro dos MKV do Drive (o botao CC do player tambem muda isto)
     chatRight: false,
