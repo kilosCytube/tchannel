@@ -414,9 +414,12 @@ async function fill(me, time) {
     const w = order.find(x => t.info.windows.has(x) && !t.done.has(x) && (t.tries.get(x) || 0) <= Date.now());
     if (w === undefined) return;
     me.busy = true;
+    // O video.js recria cues do navegador e perde a posicao (line); com a classe dele, nao
+    const own = !(me.player.tech_ && me.player.tech_.featuresNativeTextTracks) && window.vttjs && window.vttjs.VTTCue;
+    const Cue = own || window.VTTCue;
     try {
         for (const l of await loadWindow(me.file, t.info, w)) {
-            const cue = new VTTCue(l.start, l.end, l.text);
+            const cue = new Cue(l.start, l.end, l.text);
             if (l.top) cue.line = 0;
             t.tt.addCue(cue);
         }
