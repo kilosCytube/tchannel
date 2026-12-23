@@ -356,7 +356,7 @@ const DRIVE_TYPES = {
 // MKV: Drive labels it x-matroska or just octet-stream, so for octet-stream the
 // filename decides. The first video and audio tracks must use codecs browsers can
 // play (checked in mkvPlayable). It is sent as video/webm, the same container
-// family, because CyTube only knows that label. Subtitles inside don't show.
+// family, because CyTube only knows that label. Subtitles inside are read by the channel script (/parts below).
 const MKV_FORMAT = { kind: "mkv", contentType: "video/webm" };
 const MKV_VIDEO = ["V_VP8", "V_VP9", "V_AV1", "V_MPEG4/ISO/AVC"];
 const MKV_AUDIO = /^(A_OPUS|A_VORBIS|A_FLAC|A_MPEG\/L3|A_AAC.*)$/;
@@ -678,8 +678,8 @@ function relayError(status, error) {
     });
 }
 
-async function handleRelay(request, env, id) {
-    if (!DRIVE_ID.test(id)) return relayError(400, "bad_id");
+/** Referer and per-viewer limit, for the relay and the parts below. Null if allowed. */
+async function relayGuard(request, env) {
     const referer = request.headers.get("Referer") || "";
     if (!RELAY_REFERERS.some(r => referer.startsWith(r))) return relayError(403, "referer");
 
@@ -689,6 +689,67 @@ async function handleRelay(request, env, id) {
     const entry = relayHits.get(key) || { start: now, count: 0 };
     if (++entry.count > RELAY_LIMIT.max) return relayError(429, "rate_limited");
     relayHits.set(key, entry);
+    return null;
+}
+
+// GET /drive/<id>/parts/<a>-<b>,<c>-<d>,... returns small pieces of an MKV/WebM
+// joined together. The channel script uses it to read the subtitles stored inside
+// (index first, then only the bytes of the lines about to be shown), because
+// browsers ignore them. Same rules as the relay; the sizes are capped, and the
+// pieces may be kept in Cloudflare's cache for 1 hour so viewers share them.
+const PARTS_MAX = 40;                        // Worker requests may make 50 fetches
+const PARTS_MAX_BYTES = 2 * 1024 * 1024;
+
+async function handleParts(request, env, id, list, ctx) {
+    if (!DRIVE_ID.test(id)) return relayError(400, "bad_id");
+    const parts = list.split(",").map(p => { const m = /^(\d{1,13})-(\d{1,13})$/.exec(p); return m ? { start: Number(m[1]), len: Number(m[2]) - Number(m[1]) + 1 } : null; });
+    if (parts.length > PARTS_MAX || parts.some(p => !p || p.len < 1) || parts.reduce((n, p) => n + p.len, 0) > PARTS_MAX_BYTES) return relayError(416, "bad_range");
+    const refused = await relayGuard(request, env);
+    if (refused) return refused;
+
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const cacheKey = new Request(`https://drive-parts.internal/${id}/${list}`);
+    const hit = cache && await cache.match(cacheKey);
+    if (hit) return hit;
+
+    const got = new Array(parts.length);
+    let next = 0, failed = null;
+    const work = async () => {
+        while (next < parts.length && !failed) {
+            const i = next++;
+            try {
+                const r = await driveRange(id, parts[i].start, parts[i].len);
+                const fmt = r.bytes && driveFormat(r.res);
+                if (!fmt || fmt.kind === "mp4") failed = r.status === 403 || r.status === 404 ? 404 : 502;
+                // A single piece may end at the end of the file; with several, the lengths must match
+                else if (parts.length > 1 && r.bytes.length !== parts[i].len) failed = 502;
+                else got[i] = r.bytes;
+            } catch (e) { failed = 502; }
+        }
+    };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(work)); // Workers allow 6 connections at a time
+    if (failed) return relayError(failed, "not_available");
+
+    const res = new Response(concat(got), {
+        status: 200,
+        headers: {
+            "Content-Type": "application/octet-stream",
+            "Cache-Control": "public, max-age=3600",
+            "Access-Control-Allow-Origin": "https://cytu.be",
+            "X-Content-Type-Options": "nosniff"
+        }
+    });
+    if (cache) {
+        const put = cache.put(cacheKey, res.clone());
+        if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
+    }
+    return res;
+}
+
+async function handleRelay(request, env, id) {
+    if (!DRIVE_ID.test(id)) return relayError(400, "bad_id");
+    const refused = await relayGuard(request, env);
+    if (refused) return refused;
 
     const range = request.headers.get("Range");
     const headers = { "User-Agent": "tchannel-drive/1.0" };
@@ -739,6 +800,10 @@ export default {
         const relay = /^\/drive\/([^/]+)\/video$/.exec(path);
         if (relay && (request.method === "GET" || request.method === "HEAD")) {
             return handleRelay(request, env, relay[1]);
+        }
+        const parts = /^\/drive\/([^/]+)\/parts\/([\d,-]{3,1200})$/.exec(path);
+        if (parts && request.method === "GET") {
+            return handleParts(request, env, parts[1], parts[2], ctx);
         }
         if (request.method === "OPTIONS") {
             return new Response(null, { status: ALLOWED_ORIGINS.includes(origin) ? 204 : 403, headers: corsHeaders(origin) });
