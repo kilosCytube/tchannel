@@ -339,7 +339,7 @@ async function handleUpload(request, env, origin) {
 //   needs no account), relayed through /drive/<id>/video below, because
 //   Drive refuses to serve it to players on other sites.
 // - Title comes from the download's filename header.
-// - Duration is read from the file itself (MP4 "mvhd" or WebM "Info") with a
+// - Duration is read from the file itself (MP4 "mvhd" or WebM/MKV "Info") with a
 //   few small Range requests. Nothing is stored; replies are cached 1 hour.
 // No Google account or key is used. Only CyTube's server calls this route.
 
@@ -353,6 +353,23 @@ const DRIVE_TYPES = {
     "video/quicktime": { kind: "mp4", contentType: "video/mp4" },
     "video/webm": { kind: "webm", contentType: "video/webm" }
 };
+// MKV: Drive labels it x-matroska or just octet-stream, so for octet-stream the
+// filename decides. The first video and audio tracks must use codecs browsers can
+// play (checked in mkvPlayable). It is sent as video/webm, the same container
+// family, because CyTube only knows that label. Subtitles inside don't show.
+const MKV_FORMAT = { kind: "mkv", contentType: "video/webm" };
+const MKV_VIDEO = ["V_VP8", "V_VP9", "V_AV1", "V_MPEG4/ISO/AVC"];
+const MKV_AUDIO = /^(A_OPUS|A_VORBIS|A_FLAC|A_MPEG\/L3|A_AAC.*)$/;
+const MKV_RETRY_BYTES = 1024 * 1024;
+
+/** Playable format of a Drive reply, from its headers, or null. */
+function driveFormat(res) {
+    const type = (res.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (Object.hasOwn(DRIVE_TYPES, type)) return DRIVE_TYPES[type];
+    if (type === "video/x-matroska" || type === "video/matroska") return MKV_FORMAT;
+    if (type === "application/octet-stream" && /\.mkv$/i.test(driveTitle(res.headers.get("Content-Disposition"), 1000))) return MKV_FORMAT;
+    return null;
+}
 const DRIVE_LIMIT = { max: 60, windowMs: 10 * 60 * 1000 };
 const driveHits = new Map();
 
@@ -493,14 +510,72 @@ export function webmDuration(b) {
     return null;
 }
 
+/**
+ * Tracks of an MKV, from its first bytes: [{ type, codec, profile }], or null if
+ * they aren't there. type 1 = video, 2 = audio; profile is the H.264 profile.
+ * Entries cut off by the end of `b` are left out.
+ */
+export function mkvTracks(b) {
+    const vint = (at, keepMarker) => {
+        const first = b[at];
+        if (!first) return null;
+        let len = 1;
+        while (!(first & (0x80 >> (len - 1)))) len++;
+        if (at + len > b.length) return null;
+        let v = keepMarker ? first : first & (0xff >> len);
+        for (let k = 1; k < len; k++) v = v * 256 + b[at + k];
+        return { v, next: at + len };
+    };
+    /** Children between `at` and `end`; stops at the first one that is cut off. */
+    const children = function* (at, end) {
+        while (at < end) {
+            const id = vint(at, true);
+            const size = id && vint(id.next, false);
+            if (!size) return;
+            yield { id: id.v, at: size.next, end: size.next + size.v };
+            at = size.next + size.v;
+        }
+    };
+    const ebml = vint(0, true), ebmlSize = ebml && vint(ebml.next, false);
+    if (!ebmlSize || ebml.v !== 0x1a45dfa3) return null;
+    const seg = vint(ebmlSize.next + ebmlSize.v, true), segSize = seg && vint(seg.next, false);
+    if (!segSize || seg.v !== 0x18538067) return null;
+    for (const el of children(segSize.next, b.length)) {
+        if (el.id === 0x1f43b675) return null;           // first Cluster: Tracks should have come before
+        if (el.id !== 0x1654ae6b) continue;
+        const tracks = [];
+        for (const entry of children(el.at, Math.min(el.end, b.length))) {
+            if (entry.id !== 0xae || entry.end > b.length) continue;
+            const t = { type: 0, codec: "", profile: 0 };
+            for (const f of children(entry.at, entry.end)) {
+                if (f.end > entry.end) break;
+                if (f.id === 0x83) t.type = b[f.at];
+                if (f.id === 0x86) t.codec = String.fromCharCode(...b.subarray(f.at, Math.min(f.end, f.at + 40))).replace(/\0+$/, "");
+                if (f.id === 0x63a2 && f.end - f.at > 1) t.profile = b[f.at + 1]; // avcC: version, profile, ...
+            }
+            tracks.push(t);
+        }
+        return tracks;
+    }
+    return null;
+}
+
+/** Can browsers play these tracks? (No HEVC, no 10-bit H.264, no AC3/DTS.) */
+export function mkvPlayable(tracks) {
+    const video = tracks.find(t => t.type === 1), audio = tracks.find(t => t.type === 2);
+    if (!video || !MKV_VIDEO.includes(video.codec)) return false;
+    if (video.codec === "V_MPEG4/ISO/AVC" && ![66, 77, 88, 100].includes(video.profile)) return false;
+    return !audio || MKV_AUDIO.test(audio.codec);
+}
+
 /** Filename from Content-Disposition, cleaned up for use as a title. */
-export function driveTitle(disposition) {
+export function driveTitle(disposition, max = 100) {
     const d = disposition || "";
     let name = null;
     const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(d);
     if (star) { try { name = decodeURIComponent(star[1].trim()); } catch (e) { name = null; } }
     if (!name) { const q = /filename\s*=\s*"([^"]*)"/i.exec(d) || /filename\s*=\s*([^;]+)/i.exec(d); if (q) name = q[1].trim(); }
-    name = (name || "").replace(/[\u0000-\u001f\u007f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
+    name = (name || "").replace(/[\u0000-\u001f\u007f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
     return name || "Google Drive video";
 }
 
@@ -539,13 +614,21 @@ async function handleDrive(request, env, id, ctx) {
     const type = (head.res.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
     // Private files, quota pages and virus-scan pages come back as HTML
     if (type === "text/html") return driveError(404, "not_public_or_quota");
-    const fmt = DRIVE_TYPES[type];
+    const fmt = driveFormat(head.res);
     if (!fmt) return driveError(415, "unsupported_format");
 
     const read = async (start, len) => {
         try { const r = await driveRange(id, start, len); return r.status === 206 ? r.bytes : null; }
         catch (e) { return null; }
     };
+    if (fmt.kind === "mkv") {
+        let tracks = mkvTracks(head.bytes);
+        if (!tracks || !tracks.some(t => t.type === 1)) { // large headers: look further once
+            const more = await read(0, MKV_RETRY_BYTES);
+            if (more) { head.bytes = more; tracks = mkvTracks(more); }
+        }
+        if (!tracks || !mkvPlayable(tracks)) return driveError(415, "unsupported_format");
+    }
     let duration = null;
     try {
         duration = fmt.kind === "mp4"
@@ -583,7 +666,7 @@ async function handleDrive(request, env, id, ctx) {
 // - Only for players on cytu.be (Referer check), so it isn't a free video host
 //   for other sites.
 // - Only the viewer's Range header is sent to Google; nothing else of theirs.
-// - Only MP4/WebM video is passed on; anything else (HTML pages, other files) is refused.
+// - Only MP4/WebM/MKV video is passed on; anything else (HTML pages, other files) is refused.
 const RELAY_REFERERS = ["https://cytu.be/"];
 const RELAY_LIMIT = { max: 1200, windowMs: 10 * 60 * 1000 }; // video players make many range requests
 const relayHits = new Map();
@@ -624,13 +707,13 @@ async function handleRelay(request, env, id) {
     } catch (e) {
         return relayError(502, "drive_unreachable");
     }
-    const type = (up.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
-    if ((up.status !== 200 && up.status !== 206 && up.status !== 416) || !DRIVE_TYPES[type]) {
+    const fmt = driveFormat(up);
+    if ((up.status !== 200 && up.status !== 206 && up.status !== 416) || !fmt) {
         try { await up.body?.cancel(); } catch (e) { /* ignore */ }
         return relayError(up.status === 403 || up.status === 404 ? 404 : 502, "not_available");
     }
     const out = new Headers({
-        "Content-Type": DRIVE_TYPES[type].contentType,
+        "Content-Type": fmt.contentType,
         "Accept-Ranges": "bytes",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
