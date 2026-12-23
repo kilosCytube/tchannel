@@ -56,6 +56,7 @@ export const DEFAULTS = Object.freeze({
     alertPoll: true,    // avisos: enquete aberta/encerrada
     alertMyVideo: true, // avisos: seu video vai comecar / comecou
     collapseLong: true, // mensagens longas ficam recolhidas
+    videoSubs: true,    // legendas de dentro dos MKV do Drive (o botao CC do player tambem muda isto)
     chatRight: false,
     chatWidth: null,
     chatHeight: null,
@@ -70,7 +71,7 @@ function clean(raw) {
     if (!raw || typeof raw !== "object") return s;
     if (Object.prototype.hasOwnProperty.call(THEMES, raw.theme)) s.theme = raw.theme;
     if (Object.prototype.hasOwnProperty.call(FONTS, raw.font)) s.font = raw.font;
-    for (const k of ["avatars", "userlistAvatars", "timestamps", "notify", "mediaAlert", "compact", "chatRight", "queueThumbs", "desktopNotify", "alertPoll", "alertMyVideo", "collapseLong"]) {
+    for (const k of ["avatars", "userlistAvatars", "timestamps", "notify", "mediaAlert", "compact", "chatRight", "queueThumbs", "desktopNotify", "alertPoll", "alertMyVideo", "collapseLong", "videoSubs"]) {
         if (typeof raw[k] === "boolean") s[k] = raw[k];
     }
     for (const [k, lim] of Object.entries(LIMITS)) {
