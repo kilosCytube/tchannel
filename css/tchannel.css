@@ -827,6 +827,14 @@ html.tch-compact #chatheader, html.tch-compact #videowrap-header { padding-top: 
 html.tch-compact #queue > li { padding-top: 2px; padding-bottom: 2px; }
 html.tch-compact #chatline { height: 28px; padding-top: 3px; padding-bottom: 3px; }
 
+/* Legendas dos MKV do Drive (driveSubs.js): letra com contorno em vez de caixa preta */
+.video-js video::cue {
+    color: #fff;
+    background: transparent;
+    font-family: Arial, sans-serif;
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000;
+}
+
 /* Fotos na lista de usuarios (dentro do span de icones do CyTube) */
 #userlist .tch-ul-avatar {
     display: inline-block; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%;
