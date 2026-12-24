@@ -11,7 +11,7 @@ import { THEMES, FONTS, LIMITS, getSettings, updateSettings, resetSettings, onSe
 import { getImageMode, setImageMode } from "./chatEmbeds.js";
 import { getCustomCss, setCustomCss, applyCustomCss, CHIKA_TEMPLATE, MAX_CSS } from "./customCss.js";
 import { askNotifyPermission } from "./alerts.js";
-import { safeProfileImage } from "./profileImages.js";
+import { safeProfileImage, setUserlistAvatars } from "./profileImages.js";
 import { watchChatLines, injectStyle, isServerWhisper, keepChatAtBottom, placeNear } from "./chatCore.js";
 
 const styles = `
@@ -140,10 +140,40 @@ function applyLayout(s) {
     else root.style.removeProperty("--tch-chat-font");
 }
 
+// ---- botoes abaixo do chat e do video ----
+// O CyTube poe "New Poll", "Emote List" (e a engrenagem) numa linha propria
+// (#controlsrow) abaixo da linha do chat+video. Com uma altura de chat escolhida,
+// o chat fica mais baixo ou mais alto que o video e os botoes ficavam longe dele.
+// Com altura propria, cada coluna leva os seus botoes logo abaixo dela.
+
+let controlsHome = null; // onde os botoes estavam: { row, left, right }
+
+function controlsInColumns(on) {
+    const chat = document.getElementById("chatwrap");
+    const video = document.getElementById("videowrap");
+    const left = document.getElementById("leftcontrols");
+    const right = document.getElementById("rightcontrols");
+    if (!chat || !video || !left || !right) return;
+    const layout = String((window.USEROPTS && window.USEROPTS.layout) || "default");
+    if (on && /^hd/.test(layout)) on = false; // o layout "HD" do CyTube reorganiza tudo: nao mexe
+    const moved = left.parentNode === chat;
+    if (on && !moved) {
+        controlsHome = { row: left.parentNode, rightFirst: right.nextElementSibling === left };
+        chat.appendChild(left);
+        video.appendChild(right);
+    } else if (!on && moved && controlsHome && controlsHome.row) {
+        if (controlsHome.rightFirst) controlsHome.row.append(right, left);
+        else controlsHome.row.append(left, right);
+    }
+    document.documentElement.classList.toggle("tch-controls-in-cols", on);
+}
+
 let lastLayoutKey = "";
 function apply(s) {
     applyLayout(s);
+    controlsInColumns(s.chatHeight !== null && !document.body.classList.contains("chatOnly"));
     applyAvatars(s.avatars);
+    setUserlistAvatars(s.userlistAvatars);
 
     // Largura/lado mudam a altura do video: o CyTube recalcula a altura do chat
     const key = [s.chatWidth, s.chatHeight, s.chatRight, s.fontSize, s.compact].join("|");
@@ -437,6 +467,7 @@ function buildPanel() {
     panel.appendChild(el("fieldset", {}, [
         el("legend", { textContent: "Chat" }),
         checkbox("Mostrar foto de perfil nas mensagens", s.avatars, v => updateSettings({ avatars: v })),
+        checkbox("Mostrar foto de perfil na lista de usuarios", s.userlistAvatars, v => updateSettings({ userlistAvatars: v })),
         checkbox("Mostrar horario das mensagens", s.timestamps, v => updateSettings({ timestamps: v })),
         checkbox(NOTIFY_LABEL, s.notify, v => updateSettings({ notify: v })),
         checkbox("Recolher mensagens muito longas", s.collapseLong, v => updateSettings({ collapseLong: v })),
@@ -459,7 +490,7 @@ function buildPanel() {
         el("legend", { textContent: "Avisos" }),
         checkbox("Video mudou enquanto estou fora (aba ou AFK)", s.mediaAlert, v => updateSettings({ mediaAlert: v })),
         checkbox("Enquete aberta / encerrada", s.alertPoll, v => updateSettings({ alertPoll: v })),
-        checkbox("Meu video e o proximo / comecou", s.alertMyVideo, v => updateSettings({ alertMyVideo: v })),
+        checkbox("Meu video e o proximo", s.alertNextVideo, v => updateSettings({ alertNextVideo: v })),
         desktop,
         notifyNote
     ]));

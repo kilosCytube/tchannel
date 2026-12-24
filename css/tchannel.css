@@ -827,9 +827,37 @@ html.tch-compact #chatheader, html.tch-compact #videowrap-header { padding-top: 
 html.tch-compact #queue > li { padding-top: 2px; padding-bottom: 2px; }
 html.tch-compact #chatline { height: 28px; padding-top: 3px; padding-bottom: 3px; }
 
+/* Legendas dos MKV do Drive (driveSubs.js): letra com contorno em vez de caixa preta */
+/* (o player do CyTube desenha a legenda em divs com estilo proprio, dai o !important) */
+.video-js .vjs-text-track-cue > div {
+    background-color: transparent !important;
+    font-family: Arial, sans-serif !important;
+    font-weight: bold;
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000;
+}
+
+/* Fotos na lista de usuarios (dentro do span de icones do CyTube) */
+#userlist .tch-ul-avatar {
+    display: inline-block; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%;
+    object-fit: cover; vertical-align: middle; border: 1px solid var(--tch-border);
+}
+#userlist .tch-ul-initial {
+    font-size: 10px; line-height: 16px; text-align: center; font-weight: bold; font-style: normal;
+    background: color-mix(in srgb, var(--tch-control, var(--tch-accent)) 30%, var(--tch-panel));
+    color: var(--tch-text);
+}
+html.tch-compact #userlist .tch-ul-avatar { width: 15px; height: 15px; line-height: 13px; font-size: 9px; margin-right: 3px; }
+
 /* Altura do chat (o CyTube ajusta pela altura do video; aqui a pessoa escolhe) */
 html.tch-custom-height body:not(.chatOnly) #messagebuffer,
 html.tch-custom-height body:not(.chatOnly) #userlist { height: var(--tch-chat-height) !important; }
+
+/* Com altura propria, os botoes ficam dentro da coluna do chat / do video (settings.js),
+   logo abaixo deles, em vez de numa linha separada abaixo do mais alto dos dois */
+html.tch-controls-in-cols body #chatwrap > #leftcontrols,
+html.tch-controls-in-cols body #videowrap > #rightcontrols {
+    width: 100% !important; float: none; padding-left: 0; padding-right: 0; margin-top: 5px;
+}
 
 /* Celular (telas estreitas): chat mais alto, lista de usuarios mais fina,
    menus ocupando a largura da tela e alvos de toque maiores */

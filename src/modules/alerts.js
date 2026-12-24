@@ -2,7 +2,7 @@
 //
 // Avisos de eventos (cada um pode ser desligado no menu de configuracoes):
 // - enquete aberta e enquete encerrada (com o resultado, se voce votou)
-// - seu video e o proximo / seu video comecou
+// - seu video e o proximo (quando comeca, so a notificacao do sistema: no chat poluia)
 // - notificacoes do sistema (desligadas por padrao; pedem permissao ao ligar)
 //   para mencoes/respostas, enquetes e seu video, so quando voce esta fora da aba
 // Nada sai do seu navegador: as notificacoes sao locais, sem icone de outro site.
@@ -127,7 +127,7 @@ function activeIsMine() {
 }
 
 function checkMyVideo() {
-    if (!getSetting("alertMyVideo")) return;
+    if (!getSetting("alertNextVideo")) return;
     const s = secondsUntilMine();
     const next = document.querySelector("#queue > li.queue_active + li.tch-qe-mine");
     if (next && s !== null && s <= 60) {
@@ -143,9 +143,8 @@ function checkMyVideo() {
 
 function onChangeMedia(data) {
     setTimeout(() => {
-        if (!getSetting("alertMyVideo") || !activeIsMine()) return;
+        if (!getSetting("alertNextVideo") || !activeIsMine()) return;
         const title = String((data && data.title) || "").slice(0, 200);
-        eventNote("▶ Seu video comecou: ", title);
         desktopNotify("Seu video comecou", title);
     }, 400);
 }
